@@ -1,17 +1,20 @@
 // Service Worker: Offline-Cache für das Türchen-3-Rätsel
 // Strategie: erst Netz (Updates kommen sofort an), bei fehlendem Netz der Cache.
-const CACHE = 'tuerchen3-v2';
+const CACHE = 'tuerchen3-v3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './door.css',
+  './install.js',
   './effects.js',
   './puzzle.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/screenshot-door.jpg',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png'
 ];
