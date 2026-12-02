@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Türchen 3 – Weihnachts-Kreuzworträtsel</title>
+    <meta name="description" content="Adventskalender Türchen 3: ein weihnachtliches Kreuzworträtsel." />
+    <meta name="theme-color" content="#0b1f17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Türchen 3" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <style>
+        /* Farbvariablen und Basis-Reset für zuverlässige Darstellung ohne externe CDN-Abhängigkeiten */
+        :root {
+            --bg-dark: #0b1f17;
+            --bg-pine: #163a2b;
+            --card-cream: #fcf9f2;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --emerald-main: #15803d;
+            --emerald-dark: #0f291e;
+            --gold-light: #fef3c7;
+            --gold-mid: #fde68a;
+            --gold-border: #d97706;
+            --berry-red: #b91c1c;
+            --berry-light: #fee2e2;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at top, #1d4ed8 0%, #0f291e 0%, #0b1f17 100%);
+            background: radial-gradient(circle at top, #1e4635 0%, #0b1f17 100%);
+            color: var(--text-dark);
+            overflow-x: hidden;
+        }
+
+        /* Sanfter Schneefall im Hintergrund */
+        #snowContainer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .snowflake {
+            position: fixed;
+            top: -12px;
+            color: rgba(255, 255, 255, 0.42);
+            user-select: none;
+            pointer-events: none;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) translateX(0px) rotate(0deg);
+            }
+
+            100% {
+                transform: translateY(110vh) translateX(24px) rotate(360deg);
+            }
+        }
+
+        /* Hauptlayout */
+        .page-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 16px 12px 48px 12px;
+        }
+
+        @media (min-width: 640px) {
+            .page-wrapper {
+                padding: 24px 20px 56px 20px;
+            }
+        }
+
+        /* Kopfzeile */
+        .hero-header {
+            text-align: center;
+            margin-bottom: 16px;
+            color: #fefce8;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(245, 158, 11, 0.18);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fde68a;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            margin-bottom: 8px;
+        }
+
+        .hero-title {
+            margin: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(24px, 6vw, 38px);
+            font-weight: 800;
+            line-height: 1.15;
+            color: #fffbeb;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+        }
+
+        .hero-subtitle {
+            margin: 6px auto 0 auto;
+            max-width: 520px;
+            font-size: 13px;
+            line-height: 1.45;
+            color: #d1fae5;
+        }
+
+        @media (min-width: 640px) {
+            .hero-subtitle {
+                font-size: 14px;
+            }
+        }
+
+        /* Glas- & Kartenflächen */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: var(--radius-lg);
+            padding: 12px 14px;
+            color: #f8fafc;
+            margin-bottom: 12px;
+        }
+
+        .cream-card {
+            background: var(--card-cream);
+            border: 2px solid rgba(217, 119, 6, 0.45);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.45);
+            margin-bottom: 14px;
+        }
+
+        @media (min-width: 640px) {
+            .cream-card {
+                padding: 18px 20px;
+            }
+        }
+
+        /* Fortschrittsleiste */
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #fef3c7;
+            font-weight: 600;
+        }
+
+        .legend-swatch {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            background: linear-gradient(135deg, #fffbeb 0%, #fcd34d 100%);
+            border: 1.5px solid #d97706;
+            flex-shrink: 0;
+        }
+
+        .progress-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .progress-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #a7f3d0;
+            white-space: nowrap;
+        }
+
+        .progress-track {
+            width: 88px;
+            height: 8px;
+            background: #052e16;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(167, 243, 208, 0.25);
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f59e0b 0%, #22c55e 100%);
+            transition: width 0.25s ease;
+        }
+
+        /* Aktive Frage oben */
+        .active-clue-card {
+            position: sticky;
+            top: 8px;
+            z-index: 25;
+            background: var(--card-cream);
+            border: 2px solid #d97706;
+            border-radius: var(--radius-lg);
+            padding: 10px 12px;
+            margin-bottom: 14px;
+            box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.5);
+        }
+
+        .active-clue-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .nav-arrow-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(20, 83, 45, 0.25);
+            background: rgba(20, 83, 45, 0.1);
+            color: #052e16;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background-color 0.15s ease, transform 0.08s ease;
+        }
+
+        .nav-arrow-btn:hover {
+            background: rgba(20, 83, 45, 0.2);
+        }
+
+        .nav-arrow-btn:active {
+            transform: scale(0.95);
+        }
+
+        .active-clue-center {
+            flex: 1;
+            min-width: 0;
+            text-align: center;
+        }
+
+        .clue-tags {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 3px;
+            flex-wrap: wrap;
+        }
+
+        .badge-dir {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #14532d;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .badge-special {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #d97706;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .badge-special.hidden {
+            display: none;
+        }
+
+        .active-clue-text {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.35;
+        }
+
+        @media (min-width: 640px) {
+            .active-clue-text {
+                font-size: 15px;
+            }
+        }
+
+        /* 13x13 Kreuzworträtsel-Raster */
+        .grid-section {
+            margin-bottom: 14px;
+        }
+
+        .crossword-grid {
+            display: grid;
+            grid-template-columns: repeat(13, minmax(0, 1fr));
+            gap: 2px;
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            background-color: #143326;
+            padding: 6px;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(245, 158, 11, 0.35);
+        }
+
+        .cell {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease;
+        }
+
+        .cell-empty {
+            background-color: rgba(11, 31, 23, 0.55);
+        }
+
+        .cell-active-box {
+            background-color: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            cursor: pointer;
+        }
+
+        .cell-special {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border: 1.5px solid #d97706;
+        }
+
+        .cell-in-word {
+            background-color: #dcfce7;
+            border-color: #16a34a;
+        }
+
+        .cell-special.cell-in-word {
+            background: linear-gradient(135deg, #fde68a 0%, #fbbf24 100%);
+            border-color: #b45309;
+        }
+
+        .cell-focused {
+            background-color: #bbf7d0;
+            border: 2px solid var(--berry-red);
+            transform: scale(1.05);
+            z-index: 5;
+            box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.25);
+        }
+
+        .cell-special.cell-focused {
+            background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 100%);
+            border: 2px solid var(--berry-red);
+        }
+
+        .cell-correct {
+            background-color: #dcfce7;
+            border-color: #15803d;
+        }
+
+        .cell-wrong {
+            background-color: var(--berry-light);
+            border-color: #dc2626;
+            animation: shake 0.25s ease-in-out;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-3px);
+            }
+
+            75% {
+                transform: translateX(3px);
+            }
+        }
+
+        .cell-number {
+            position: absolute;
+            top: 1px;
+            left: 2px;
+            font-size: clamp(7px, 1.7vw, 10px);
+            font-weight: 800;
+            line-height: 1;
+            color: #334155;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .cell-special .cell-number {
+            color: #92400e;
+        }
+
+        .cell-input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-size: clamp(12px, 3.6vw, 18px);
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #0f172a;
+            padding: 0;
+            padding-top: 3px;
+            outline: none;
+            caret-color: transparent;
+            cursor: pointer;
+        }
+
+        .cell-special .cell-input {
+            color: #78350f;
+        }
+
+        /* Gestufte Lösungsschritte */
+        .steps-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .steps-title {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #fde68a;
+        }
+
+        .steps-meta {
+            font-size: 11px;
+            font-weight: 600;
+            color: #a7f3d0;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        @media (min-width: 640px) {
+            .steps-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .step-btn {
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            background: rgba(245, 158, 11, 0.2);
+            color: #fef3c7;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.08s ease;
+        }
+
+        .step-btn:hover {
+            background: rgba(245, 158, 11, 0.34);
+        }
+
+        .step-btn:active {
+            transform: scale(0.97);
+        }
+
+        .step-btn-primary {
+            background: #f59e0b;
+            color: #0f172a;
+            border-color: #fbbf24;
+            font-weight: 800;
+        }
+
+        .step-btn-primary:hover {
+            background: #fbbf24;
+        }
+
+        .step-hint-box {
+            margin-top: 10px;
+            padding: 11px 13px;
+            border-radius: var(--radius-md);
+            background: rgba(5, 46, 22, 0.88);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fffbeb;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .step-hint-box.hidden {
+            display: none;
+        }
+
+        .pattern-chip {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.22);
+            border: 1px solid rgba(251, 191, 36, 0.5);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            color: #fde68a;
+        }
+
+        /* Aktionsbuttons */
+        .actions-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .action-btn {
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: transform 0.08s ease, background-color 0.15s ease;
+        }
+
+        .action-btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-check {
+            background: #16a34a;
+            color: #ffffff;
+            box-shadow: 0 6px 16px -4px rgba(22, 163, 74, 0.5);
+        }
+
+        .btn-check:hover {
+            background: #15803d;
+        }
+
+        .btn-reset {
+            background: rgba(127, 29, 29, 0.75);
+            color: #fee2e2;
+            border: 1px solid rgba(248, 113, 113, 0.35);
+        }
+
+        .btn-reset:hover {
+            background: rgba(153, 27, 27, 0.9);
+        }
+
+        /* Status-Banner */
+        .toast-box {
+            padding: 11px 14px;
+            border-radius: var(--radius-md);
+            margin-bottom: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .toast-box.hidden {
+            display: none;
+        }
+
+        .toast-info {
+            background: #fef3c7;
+            color: #78350f;
+            border: 1px solid #f59e0b;
+        }
+
+        .toast-success {
+            background: #dcfce7;
+            color: #14532d;
+            border: 1px solid #22c55e;
+        }
+
+        .toast-error {
+            background: #fee2e2;
+            color: #7f1d1d;
+            border: 1px solid #ef4444;
+        }
+
+        /* Fragenlisten */
+        .clues-columns {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 680px) {
+            .clues-columns {
+                grid-template-columns: 1fr 1fr;
+                gap: 24px;
+            }
+        }
+
+        .clues-heading {
+            margin: 0 0 10px 0;
+            padding-bottom: 6px;
+            border-bottom: 2px solid rgba(20, 83, 45, 0.2);
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 18px;
+            font-weight: 800;
+            color: #052e16;
+        }
+
+        .clue-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .clue-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            font-size: 13px;
+            line-height: 1.4;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .clue-item:hover {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+
+        .clue-item-special {
+            background: #fffbeb;
+            border-color: #fcd34d;
+        }
+
+        .clue-item-special:hover {
+            background: #fef3c7;
+            border-color: #f59e0b;
+        }
+
+        .clue-item-active {
+            outline: 2px solid #15803d;
+            background: #dcfce7;
+        }
+
+        .clue-item-solved {
+            opacity: 0.72;
+        }
+
+        .clue-num {
+            font-weight: 800;
+            color: #14532d;
+            flex-shrink: 0;
+        }
+
+        .clue-len {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 2px;
+        }
+
+        .clue-pill-special {
+            display: inline-block;
+            margin-left: 4px;
+            padding: 1px 6px;
+            border-radius: 5px;
+            background: #d97706;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            vertical-align: middle;
+        }
+
+        .clue-check-mark {
+            font-size: 13px;
+            font-weight: 800;
+            color: #15803d;
+            flex-shrink: 0;
+        }
+
+        /* Fehler-Box */
+        .error-banner {
+            padding: 16px;
+            border-radius: var(--radius-md);
+            background: #fee2e2;
+            border: 2px solid #dc2626;
+            color: #7f1d1d;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 14px;
+        }
+
+        .error-banner.hidden {
+            display: none;
+        }
+
+        /* Gewinn-Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.72);
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-cream);
+            border: 2px solid #d97706;
+            border-radius: 22px;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-title {
+            margin: 0 0 8px 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 26px;
+            font-weight: 800;
+            color: #052e16;
+        }
+
+        .modal-text {
+            margin: 0 0 14px 0;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #334155;
+        }
+
+        .modal-greeting {
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            color: #78350f;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 18px;
+        }
+
+        .modal-btn {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 12px;
+            background: #15803d;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .modal-btn:hover {
+            background: #166534;
+        }
+
+        .page-footer {
+            text-align: center;
+            color: rgba(209, 250, 229, 0.65);
+            font-size: 12px;
+            margin-top: 20px;
+        }
+
+        /* ===== Adventskalender-Türchen (Intro) ===== */
+        .door-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            padding: 24px 16px;
+            background: radial-gradient(circle at 50% 30%, #1e4635 0%, #0b1f17 75%);
+            transition: opacity 0.7s ease 0.2s, visibility 0s linear 0.9s;
+        }
+
+        .door-overlay.done {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .door-overlay.done .advent-board {
+            transform: scale(2.6);
+            transition: transform 0.9s cubic-bezier(.55, 0, .7, .2);
+        }
+
+        .door-intro-title {
+            margin: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(22px, 6vw, 32px);
+            color: #fffbeb;
+            text-align: center;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .advent-board {
+            position: relative;
+            width: min(78vw, 320px);
+            padding: 18px;
+            border-radius: 26px;
+            background: #fcf9f2;
+            border: 3px solid #d97706;
+            box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.7);
+            transition: transform 0.4s ease;
+        }
+
+        .advent-board-head {
+            margin: -18px -18px 16px -18px;
+            padding: 10px 0;
+            border-radius: 23px 23px 0 0;
+            background: #15803d;
+            color: #fef3c7;
+            font-family: Georgia, "Times New Roman", serif;
+            font-weight: 800;
+            letter-spacing: 0.2em;
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .door-frame {
+            position: relative;
+            aspect-ratio: 1 / 1.1;
+            perspective: 1100px;
+            border-radius: 14px;
+        }
+
+        /* Was hinter dem Türchen liegt */
+        .door-inside {
+            position: absolute;
+            inset: 0;
+            border-radius: 14px;
+            background: radial-gradient(circle at 50% 45%, #fef3c7 0%, #fbbf24 55%, #b45309 100%);
+            box-shadow: inset 0 0 30px rgba(120, 53, 15, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            overflow: hidden;
+        }
+
+        .door-inside-emoji {
+            font-size: clamp(54px, 18vw, 84px);
+            transform: scale(0.4);
+            opacity: 0;
+            transition: transform 0.6s cubic-bezier(.2, 1.6, .4, 1) 0.45s, opacity 0.3s ease 0.45s;
+        }
+
+        .door-inside-text {
+            font-family: Georgia, "Times New Roman", serif;
+            font-weight: 800;
+            font-size: 15px;
+            color: #78350f;
+            opacity: 0;
+            transition: opacity 0.4s ease 0.7s;
+        }
+
+        .door-frame.open .door-inside-emoji {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .door-frame.open .door-inside-text {
+            opacity: 1;
+        }
+
+        .door-leaf {
+            position: absolute;
+            inset: 0;
+            border: none;
+            padding: 0;
+            border-radius: 14px;
+            cursor: pointer;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 1.1s cubic-bezier(.3, .1, .25, 1);
+            background: transparent;
+            font: inherit;
+        }
+
+        .door-face,
+        .door-back {
+            position: absolute;
+            inset: 0;
+            border-radius: 14px;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .door-face {
+            background:
+                repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 10px, transparent 10px 20px),
+                linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            border: 4px solid #d97706;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .door-number {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(110px, 36vw, 170px);
+            font-weight: 800;
+            line-height: 1;
+            color: #fde68a;
+            text-shadow: 0 4px 0 #92400e, 0 8px 18px rgba(0, 0, 0, 0.4);
+        }
+
+        .door-knob {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            width: 14px;
+            height: 14px;
+            margin-top: -7px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fffbeb, #f59e0b 60%, #92400e);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+        }
+
+        .door-star {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            font-size: 22px;
+        }
+
+        .door-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, #7f1d1d 0%, #450a0a 100%);
+            border: 4px solid #b45309;
+        }
+
+        .door-leaf:not(.opening) {
+            animation: doorWiggle 2.6s ease-in-out 1.2s infinite;
+        }
+
+        .door-frame.open .door-leaf {
+            transform: rotateY(-112deg);
+        }
+
+        @keyframes doorWiggle {
+
+            0%,
+            78%,
+            100% {
+                transform: rotateY(0deg);
+            }
+
+            84% {
+                transform: rotateY(-14deg);
+            }
+
+            90% {
+                transform: rotateY(-4deg);
+            }
+
+            95% {
+                transform: rotateY(-9deg);
+            }
+        }
+
+        .door-hint {
+            margin: 0;
+            color: #d1fae5;
+            font-size: 14px;
+            font-weight: 600;
+            animation: hintPulse 1.8s ease-in-out infinite;
+        }
+
+        .door-frame.open~.door-hint,
+        .door-overlay.opening .door-hint {
+            visibility: hidden;
+        }
+
+        @keyframes hintPulse {
+
+            0%,
+            100% {
+                opacity: 0.55;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        /* Funkeln beim Öffnen */
+        .sparkle {
+            position: absolute;
+            pointer-events: none;
+            font-size: 18px;
+            animation: sparkleFly 0.9s ease-out forwards;
+        }
+
+        @keyframes sparkleFly {
+            0% {
+                transform: translate(0, 0) scale(0.4);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(var(--dx), var(--dy)) scale(1.1);
+                opacity: 0;
+            }
+        }
+
+        /* Konfetti-Leinwand */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        .modal-backdrop.open .modal-card {
+            animation: popIn 0.55s cubic-bezier(.2, 1.5, .4, 1);
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: scale(0.6);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .door-leaf,
+            .door-leaf:not(.opening) {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Schneefall -->
+    <div id="snowContainer" aria-hidden="true"></div>
+
+    <!-- Adventskalender: Türchen 3 öffnen -->
+    <div id="doorOverlay" class="door-overlay">
+        <h2 class="door-intro-title">Adventskalender</h2>
+        <div class="advent-board">
+            <div class="advent-board-head">DEZEMBER</div>
+            <div id="doorFrame" class="door-frame">
+                <div class="door-inside" aria-hidden="true">
+                    <div class="door-inside-emoji">🧩</div>
+                    <div class="door-inside-text">Ein Weihnachtsrätsel!</div>
+                </div>
+                <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 3 öffnen">
+                    <span class="door-face">
+                        <span class="door-number">3</span>
+                        <span class="door-star" aria-hidden="true">⭐</span>
+                        <span class="door-knob" aria-hidden="true"></span>
+                    </span>
+                    <span class="door-back" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+        <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+    </div>
+
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+    <div class="page-wrapper">
+        <!-- Sichtbare Fehlermeldung bei unerwarteten Fehlern -->
+        <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+        <!-- Kopfbereich -->
+        <header class="hero-header">
+            <div class="hero-badge">
+                <span>🎄</span>
+                <span>Weihnachtsrätsel</span>
+                <span>✨</span>
+            </div>
+            <h1 class="hero-title">Weihnachts-Kreuzworträtsel</h1>
+            <p class="hero-subtitle">
+                Beantworte alle 10 Fragen. Die goldenen Sonderfelder bilden drei zusammenhängende Wörter rund um zwei
+                besondere Namen und das Herzstück von Weihnachten.
+            </p>
+        </header>
+
+        <!-- Sonderfeld-Legende & Fortschritt -->
+        <div class="glass-panel status-bar">
+            <div class="legend-item">
+                <span class="legend-swatch" aria-hidden="true"></span>
+                <span>Goldene Sonderfelder: 3 verbundene Sonderwörter</span>
+            </div>
+            <div class="progress-group">
+                <span id="progressText" class="progress-label">0 / 10 gelöst</span>
+                <div class="progress-track" aria-hidden="true">
+                    <div id="progressBar" class="progress-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aktuelle Frage -->
+        <div class="active-clue-card">
+            <div class="active-clue-inner">
+                <button id="prevClueBtn" type="button" class="nav-arrow-btn" aria-label="Vorherige Frage">◀</button>
+                <div class="active-clue-center">
+                    <div class="clue-tags">
+                        <span id="activeClueBadge" class="badge-dir">1 Waagerecht</span>
+                        <span id="activeSpecialTag" class="badge-special hidden">★ Sonderfeld</span>
+                    </div>
+                    <p id="activeClueText" class="active-clue-text">Frage wird geladen…</p>
+                </div>
+                <button id="nextClueBtn" type="button" class="nav-arrow-btn" aria-label="Nächste Frage">▶</button>
+            </div>
+        </div>
+
+        <!-- Kreuzworträtsel-Raster -->
+        <main class="grid-section">
+            <div id="crosswordGrid" class="crossword-grid" role="grid" aria-label="Weihnachts-Kreuzworträtsel"></div>
+        </main>
+
+        <!-- Gestufte Lösungsschritte (ohne Komplettlösung) -->
+        <section class="glass-panel" aria-label="Lösungsschritte">
+            <div class="steps-header">
+                <h2 class="steps-title">🧭 Lösungsschritte zur aktuellen Frage</h2>
+                <span id="stepIndicator" class="steps-meta">Bereit für Schritt 1</span>
+            </div>
+            <div class="steps-grid">
+                <button id="step1Btn" type="button" class="step-btn">1. Denkanstoß</button>
+                <button id="step2Btn" type="button" class="step-btn">2. Anfang &amp; Ende</button>
+                <button id="step3Btn" type="button" class="step-btn step-btn-primary">3. 1 Buchstabe aufdecken</button>
+            </div>
+            <div id="stepHintBox" class="step-hint-box hidden"></div>
+        </section>
+
+        <!-- Prüfen & Neu starten -->
+        <div class="actions-row">
+            <button id="checkBtn" type="button" class="action-btn btn-check">✓ Eingaben prüfen</button>
+            <button id="resetBtn" type="button" class="action-btn btn-reset">↺ Neu starten</button>
+        </div>
+
+        <!-- Statusmeldung -->
+        <div id="statusToast" class="toast-box toast-info hidden" role="status"></div>
+
+        <!-- Alle Fragen -->
+        <section class="cream-card" aria-label="Alle Rätselfragen">
+            <div class="clues-columns">
+                <div>
+                    <h2 class="clues-heading">➡️ Waagerecht</h2>
+                    <ul id="acrossCluesList" class="clue-list"></ul>
+                </div>
+                <div>
+                    <h2 class="clues-heading">⬇️ Senkrecht</h2>
+                    <ul id="downCluesList" class="clue-list"></ul>
+                </div>
+            </div>
+        </section>
+
+        <footer class="page-footer">
+            Frohe &amp; besinnliche Weihnachten ✨🎄
+        </footer>
+    </div>
+
+    <!-- Glückwunsch-Modal bei vollständiger Lösung -->
+    <div id="winModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winModalTitle">
+        <div class="modal-card">
+            <div style="font-size: 44px; margin-bottom: 8px;">🎄✨❤️</div>
+            <h2 id="winModalTitle" class="modal-title">Wunderbar gelöst!</h2>
+            <p class="modal-text">
+                Du hast alle 10 Fragen und die drei zusammenhängenden Sonderfelder gemeistert.
+            </p>
+            <div class="modal-greeting">
+                Frohe &amp; besinnliche Weihnachten! 🎅🕯️
+            </div>
+            <button id="replayWinBtn" type="button" class="modal-btn" style="background:#d97706;margin-bottom:10px;">🎺 Nochmal feiern</button>
+            <button id="closeWinModalBtn" type="button" class="modal-btn">Rätsel weiter ansehen</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Sound (Web Audio), Konfetti, Türchen-Animation und Service Worker.
+         * Alles ohne externe Dateien, damit die PWA auch offline vollständig funktioniert.
+         */
+        (function () {
+            let audioCtx = null;
+
+            function getAudio() {
+                try {
+                    if (!audioCtx) {
+                        const Ctx = window.AudioContext || window.webkitAudioContext;
+                        if (!Ctx) return null;
+                        audioCtx = new Ctx();
+                    }
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    return audioCtx;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            /** Einzelner Blechbläser-ähnlicher Ton (Sägezahn + Tiefpass + Hüllkurve). */
+            function brassNote(ctx, freq, start, dur, gainLevel) {
+                const osc = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const filter = ctx.createBiquadFilter();
+                const gain = ctx.createGain();
+
+                osc.type = 'sawtooth';
+                osc2.type = 'square';
+                osc.frequency.value = freq;
+                osc2.frequency.value = freq * 1.003;
+
+                filter.type = 'lowpass';
+                filter.Q.value = 2;
+                filter.frequency.setValueAtTime(freq * 1.5, start);
+                filter.frequency.linearRampToValueAtTime(freq * 6, start + 0.06);
+                filter.frequency.exponentialRampToValueAtTime(freq * 3, start + dur);
+
+                const peak = gainLevel || 0.18;
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(peak, start + 0.03);
+                gain.gain.setValueAtTime(peak * 0.85, start + Math.max(0.04, dur - 0.08));
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+                osc.connect(filter);
+                osc2.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(start);
+                osc2.start(start);
+                osc.stop(start + dur + 0.05);
+                osc2.stop(start + dur + 0.05);
+            }
+
+            /** Feierliche Fanfare: ta-ta-ta-taaa, ta-taaaaa (mit Schlussakkord). */
+            function playFanfare() {
+                const ctx = getAudio();
+                if (!ctx) return;
+                const t = ctx.currentTime + 0.05;
+                const G4 = 392.0, C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5;
+                const seq = [
+                    [G4, 0.0, 0.14], [G4, 0.16, 0.14], [G4, 0.32, 0.14], [C5, 0.48, 0.5],
+                    [G4, 1.02, 0.2], [C5, 1.24, 0.22], [E5, 1.48, 0.22]
+                ];
+                seq.forEach(function (n) { brassNote(ctx, n[0], t + n[1], n[2], 0.16); });
+                // Schlussakkord
+                [C5, E5, G5, C6].forEach(function (f) { brassNote(ctx, f, t + 1.72, 1.4, 0.09); });
+            }
+
+            /** Kurzes Glöckchen-Glitzern beim Öffnen des Türchens. */
+            function playChime() {
+                const ctx = getAudio();
+                if (!ctx) return;
+                const t = ctx.currentTime + 0.02;
+                [1318.5, 1568, 2093, 2637].forEach(function (f, i) {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = f;
+                    const s = t + i * 0.09;
+                    gain.gain.setValueAtTime(0.0001, s);
+                    gain.gain.exponentialRampToValueAtTime(0.12, s + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, s + 0.8);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(s);
+                    osc.stop(s + 0.85);
+                });
+            }
+
+            /* ---------- Konfetti ---------- */
+            const COLORS = ['#f59e0b', '#fde68a', '#dc2626', '#16a34a', '#22c55e', '#ffffff', '#fbbf24', '#b91c1c'];
+            let particles = [];
+            let rafId = null;
+
+            function launchConfetti() {
+                const canvas = document.getElementById('confettiCanvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const dpr = window.devicePixelRatio || 1;
+                const W = window.innerWidth;
+                const H = window.innerHeight;
+                canvas.width = W * dpr;
+                canvas.height = H * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                function burst(x, y, count, angleMin, angleMax, speedMin, speedMax) {
+                    for (let i = 0; i < count; i++) {
+                        const a = angleMin + Math.random() * (angleMax - angleMin);
+                        const v = speedMin + Math.random() * (speedMax - speedMin);
+                        particles.push({
+                            x: x, y: y,
+                            vx: Math.cos(a) * v,
+                            vy: Math.sin(a) * v,
+                            w: 6 + Math.random() * 6,
+                            h: 8 + Math.random() * 8,
+                            rot: Math.random() * Math.PI,
+                            vr: (Math.random() - 0.5) * 0.35,
+                            tilt: Math.random() * Math.PI,
+                            vt: 0.05 + Math.random() * 0.12,
+                            color: COLORS[(Math.random() * COLORS.length) | 0],
+                            shape: Math.random() < 0.25 ? 'circle' : 'rect',
+                            life: 0
+                        });
+                    }
+                }
+
+                const speed = Math.max(12, Math.min(22, H / 40));
+                // Zwei Kanonen unten links/rechts
+                burst(0, H, 110, -Math.PI * 0.45, -Math.PI * 0.2, speed * 0.6, speed * 1.15);
+                burst(W, H, 110, -Math.PI * 0.8, -Math.PI * 0.55, speed * 0.6, speed * 1.15);
+                // Zweite Welle von oben
+                setTimeout(function () {
+                    for (let i = 0; i < 5; i++) {
+                        burst(Math.random() * W, -10, 30, Math.PI * 0.3, Math.PI * 0.7, 1, 4);
+                    }
+                }, 700);
+                // Dritte Welle zum Schlussakkord
+                setTimeout(function () {
+                    burst(W / 2, H * 0.45, 140, 0, Math.PI * 2, 4, speed * 0.9);
+                }, 1700);
+
+                if (rafId) return;
+                function frame() {
+                    ctx.clearRect(0, 0, W, H);
+                    particles.forEach(function (p) {
+                        p.life++;
+                        p.vy += 0.32;
+                        p.vx *= 0.985;
+                        p.vy *= 0.985;
+                        p.x += p.vx + Math.sin(p.tilt) * 0.6;
+                        p.y += p.vy;
+                        p.rot += p.vr;
+                        p.tilt += p.vt;
+
+                        ctx.save();
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.rot);
+                        ctx.scale(1, Math.cos(p.tilt));
+                        ctx.fillStyle = p.color;
+                        if (p.shape === 'circle') {
+                            ctx.beginPath();
+                            ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+                            ctx.fill();
+                        } else {
+                            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        }
+                        ctx.restore();
+                    });
+                    particles = particles.filter(function (p) {
+                        return p.y < H + 40 && p.life < 600;
+                    });
+                    if (particles.length) {
+                        rafId = requestAnimationFrame(frame);
+                    } else {
+                        rafId = null;
+                        ctx.clearRect(0, 0, W, H);
+                    }
+                }
+                rafId = requestAnimationFrame(frame);
+            }
+
+            /** Wird vom Rätsel aufgerufen, sobald alles gelöst ist. */
+            window.celebrateWin = function () {
+                playFanfare();
+                launchConfetti();
+                if (navigator.vibrate) {
+                    try { navigator.vibrate([80, 60, 80, 60, 200]); } catch (e) { /* optional */ }
+                }
+            };
+
+            /* ---------- Türchen ---------- */
+            function spawnSparkles(frame) {
+                const emojis = ['✨', '⭐', '❄️', '✨', '🌟'];
+                for (let i = 0; i < 14; i++) {
+                    const s = document.createElement('span');
+                    s.className = 'sparkle';
+                    s.textContent = emojis[i % emojis.length];
+                    const a = (i / 14) * Math.PI * 2;
+                    const d = 90 + Math.random() * 70;
+                    s.style.left = '50%';
+                    s.style.top = '50%';
+                    s.style.setProperty('--dx', Math.cos(a) * d + 'px');
+                    s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+                    s.style.animationDelay = (0.35 + Math.random() * 0.2) + 's';
+                    frame.appendChild(s);
+                    setTimeout(function () { s.remove(); }, 1600);
+                }
+            }
+
+            window.addEventListener('DOMContentLoaded', function () {
+                const overlay = document.getElementById('doorOverlay');
+                const frame = document.getElementById('doorFrame');
+                const leaf = document.getElementById('doorLeaf');
+                if (!overlay || !frame || !leaf) return;
+
+                let opened = false;
+                function openDoor() {
+                    if (opened) return;
+                    opened = true;
+                    getAudio(); // Audio im Nutzer-Gesten-Kontext freischalten (iOS/Safari)
+                    leaf.classList.add('opening');
+                    overlay.classList.add('opening');
+                    frame.classList.add('open');
+                    playChime();
+                    spawnSparkles(frame);
+                    setTimeout(function () {
+                        overlay.classList.add('done');
+                        overlay.setAttribute('aria-hidden', 'true');
+                    }, 1900);
+                }
+
+                leaf.addEventListener('click', openDoor);
+                frame.addEventListener('click', openDoor);
+            });
+
+            /* ---------- Service Worker (Offline / installierbar) ---------- */
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('sw.js').catch(function (err) {
+                        console.warn('Service Worker Registrierung fehlgeschlagen', err);
+                    });
+                });
+            }
+        })();
+    </script>
+
+    <script>
+        /**
+         * Zeigt eine gut sichtbare Fehlermeldung an, falls beim Initialisieren oder Bedienen etwas schiefgeht.
+         */
+        function showFatalError(err) {
+            const banner = document.getElementById('errorBanner');
+            if (banner) {
+                const msg = err && err.message ? err.message : String(err);
+                banner.textContent = 'Beim Laden des Rätsels ist ein Fehler aufgetreten: ' + msg;
+                banner.classList.remove('hidden');
+            }
+            console.error(err);
+        }
+
+        window.addEventListener('error', function (event) {
+            if (event && event.error) {
+                showFatalError(event.error);
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', function () {
+            try {
+                /**
+                 * 13x13 Kreuzworträtsel (0-basiert: Zeilen 0..12, Spalten 0..12) mit 10 verkreuzten Wörtern:
+                 * - 7 weihnachtliche Wörter: GLOCKE, ENGEL, KERZEN, SCHNEE, STOLLE, FLOCKE, KRIPPE
+                 * - 3 zusammenhängende Sonderwörter:
+                 *   * LIEBE  (Zeile 5, Spalten 6..10) -> kreuzt SELINA in (5, 8) bei 'E'
+                 *   * SELINA (Zeilen 4..9, Spalte 8)  -> kreuzt LIEBE in (5, 8) bei 'E' und MARCEL in (9, 8) bei 'A'
+                 *   * MARCEL (Zeile 9, Spalten 7..12) -> kreuzt SELINA in (9, 8) bei 'A'
+                 */
+                const GRID_SIZE = 13;
+                const STORAGE_KEY = 'weihnachts_kreuzwortraetsel_v3';
+
+                const WORDS = [
+                    {
+                        id: '1-across',
+                        number: 1,
+                        direction: 'across',
+                        word: 'GLOCKE',
+                        row: 1,
+                        col: 1,
+                        special: false,
+                        clue: 'Sie erklingt an Heiligabend besonders feierlich und läutet das Fest ein.',
+                        hintStep1: 'Ein metallenes Klanginstrument aus Bronze oder Messing, das oft auch am Schlitten hängt.'
+                    },
+                    {
+                        id: '2-down',
+                        number: 2,
+                        direction: 'down',
+                        word: 'ENGEL',
+                        row: 1,
+                        col: 6,
+                        special: false,
+                        clue: 'Himmlischer Bote mit Flügeln, der oft an der Krippe oder auf der Baumspitze steht.',
+                        hintStep1: 'Verkündet in der Weihnachtsgeschichte den Hirten die frohe Botschaft.'
+                    },
+                    {
+                        id: '3-across',
+                        number: 3,
+                        direction: 'across',
+                        word: 'LIEBE',
+                        row: 5,
+                        col: 6,
+                        special: true,
+                        clue: 'Welches tiefe Gefühl der Zuneigung und Verbundenheit bildet das eigentliche Herzstück von Weihnachten?',
+                        hintStep1: 'Man spürt es füreinander – im Advent spricht man oft vom „Fest der …“.'
+                    },
+                    {
+                        id: '4-down',
+                        number: 4,
+                        direction: 'down',
+                        word: 'SELINA',
+                        row: 4,
+                        col: 8,
+                        special: true,
+                        clue: 'Welcher weibliche Vorname leitet sich von der griechischen Mondgöttin Selene ab und bedeutet „die Mondgleiche“?',
+                        hintStep1: 'Ein weiblicher Vorname mit 6 Buchstaben, der auf „-ina“ endet und an den Mond erinnert.'
+                    },
+                    {
+                        id: '5-across',
+                        number: 5,
+                        direction: 'across',
+                        word: 'MARCEL',
+                        row: 9,
+                        col: 7,
+                        special: true,
+                        clue: 'Welcher männliche Vorname stammt vom römischen Gott Mars ab und bedeutet „dem Mars geweiht“?',
+                        hintStep1: 'Ein männlicher Vorname mit 6 Buchstaben, dessen Anfang stark an den römischen Kriegsgott erinnert.'
+                    },
+                    {
+                        id: '6-down',
+                        number: 6,
+                        direction: 'down',
+                        word: 'KERZEN',
+                        row: 5,
+                        col: 11,
+                        special: false,
+                        clue: 'Sie spenden im Advent warmes Licht auf dem Kranz und am Weihnachtsbaum.',
+                        hintStep1: 'Wachslichter mit Docht, von denen an jedem Adventssonntag eine weitere leuchtet.'
+                    },
+                    {
+                        id: '7-across',
+                        number: 7,
+                        direction: 'across',
+                        word: 'SCHNEE',
+                        row: 4,
+                        col: 1,
+                        special: false,
+                        clue: 'Weiße Winterpracht, die vielen zu Weihnachten besonders gut gefällt.',
+                        hintStep1: 'Wenn es zu den Feiertagen weiß ist, spricht man von „Weißen Weihnachten“.'
+                    },
+                    {
+                        id: '8-down',
+                        number: 8,
+                        direction: 'down',
+                        word: 'STOLLE',
+                        row: 4,
+                        col: 1,
+                        special: false,
+                        clue: 'Traditionelles, längliches Weihnachtsgebäck mit Rosinen und reichlich Puderzucker.',
+                        hintStep1: 'Ein festliches Hefekuchen-Gebäck aus der Adventszeit (bekannt u. a. als Christ-…).'
+                    },
+                    {
+                        id: '9-across',
+                        number: 9,
+                        direction: 'across',
+                        word: 'FLOCKE',
+                        row: 7,
+                        col: 0,
+                        special: false,
+                        clue: 'Einzelner, feiner Eiskristall, der leise vom Winterhimmel schwebt.',
+                        hintStep1: 'Jeder einzelne Eiskristall davon ist einzigartig und sechseckig geformt.'
+                    },
+                    {
+                        id: '10-down',
+                        number: 10,
+                        direction: 'down',
+                        word: 'KRIPPE',
+                        row: 7,
+                        col: 4,
+                        special: false,
+                        clue: 'Nachbildung des Stalls von Bethlehem mit Maria, Josef und dem Kind.',
+                        hintStep1: 'Ursprünglich ein Futtertrog im Stall, in dem das Jesuskind lag.'
+                    }
+                ];
+
+                let gridData = [];
+                let activeWordId = WORDS[0].id;
+                let focusedCell = { row: WORDS[0].row, col: WORDS[0].col };
+                let hasCelebratedWin = false;
+                let toastTimer = null;
+
+                function getCellInput(r, c) {
+                    const box = document.querySelector('.cell-active-box[data-row="' + r + '"][data-col="' + c + '"]');
+                    return box ? box.querySelector('input') : null;
+                }
+
+                function initGridData() {
+                    gridData = Array.from({ length: GRID_SIZE }, function (_, r) {
+                        return Array.from({ length: GRID_SIZE }, function (_, c) {
+                            return {
+                                row: r,
+                                col: c,
+                                letter: '',
+                                userLetter: '',
+                                number: null,
+                                special: false,
+                                wordIds: []
+                            };
+                        });
+                    });
+
+                    WORDS.forEach(function (entry) {
+                        for (let i = 0; i < entry.word.length; i++) {
+                            const r = entry.direction === 'across' ? entry.row : entry.row + i;
+                            const c = entry.direction === 'across' ? entry.col + i : entry.col;
+
+                            if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) {
+                                throw new Error('Wort "' + entry.word + '" liegt außerhalb des Rasters.');
+                            }
+
+                            const cell = gridData[r][c];
+                            if (cell.letter && cell.letter !== entry.word[i]) {
+                                throw new Error('Kreuzungskonflikt bei (' + r + ',' + c + ') zwischen ' + cell.letter + ' und ' + entry.word[i]);
+                            }
+
+                            cell.letter = entry.word[i];
+                            if (i === 0 && cell.number === null) {
+                                cell.number = entry.number;
+                            }
+                            if (entry.special) {
+                                cell.special = true;
+                            }
+                            if (cell.wordIds.indexOf(entry.id) === -1) {
+                                cell.wordIds.push(entry.id);
+                            }
+                        }
+                    });
+
+                    try {
+                        const rawSaved = localStorage.getItem(STORAGE_KEY);
+                        if (rawSaved) {
+                            const parsed = JSON.parse(rawSaved);
+                            if (Array.isArray(parsed)) {
+                                for (let r = 0; r < GRID_SIZE; r++) {
+                                    for (let c = 0; c < GRID_SIZE; c++) {
+                                        if (gridData[r][c].letter && typeof parsed[r]?.[c] === 'string') {
+                                            gridData[r][c].userLetter = parsed[r][c].slice(0, 1).toUpperCase();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (storageErr) {
+                        // Speichern im Browser ist optional und darf das Rätsel nicht blockieren
+                    }
+                }
+
+                function saveProgress() {
+                    try {
+                        const snapshot = gridData.map(function (row) {
+                            return row.map(function (cell) {
+                                return cell.userLetter || '';
+                            });
+                        });
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+                    } catch (e) {
+                        // Ignorieren
+                    }
+                }
+
+                function clearValidationStyles() {
+                    document.querySelectorAll('.cell-active-box').forEach(function (el) {
+                        el.classList.remove('cell-correct', 'cell-wrong');
+                    });
+                }
+
+                function renderGrid() {
+                    const gridEl = document.getElementById('crosswordGrid');
+                    if (!gridEl) return;
+                    gridEl.innerHTML = '';
+
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        for (let c = 0; c < GRID_SIZE; c++) {
+                            const cell = gridData[r][c];
+                            const cellDiv = document.createElement('div');
+                            cellDiv.dataset.row = String(r);
+                            cellDiv.dataset.col = String(c);
+
+                            if (!cell.letter) {
+                                cellDiv.className = 'cell cell-empty';
+                                gridEl.appendChild(cellDiv);
+                                continue;
+                            }
+
+                            cellDiv.className = 'cell cell-active-box' + (cell.special ? ' cell-special' : '');
+
+                            if (cell.number !== null) {
+                                const numSpan = document.createElement('span');
+                                numSpan.className = 'cell-number';
+                                numSpan.textContent = String(cell.number);
+                                cellDiv.appendChild(numSpan);
+                            }
+
+                            const input = document.createElement('input');
+                            input.type = 'text';
+                            input.maxLength = 1;
+                            input.autocomplete = 'off';
+                            input.autocorrect = 'off';
+                            input.autocapitalize = 'characters';
+                            input.spellcheck = false;
+                            input.className = 'cell-input';
+                            input.value = cell.userLetter;
+                            input.setAttribute('aria-label', 'Zeile ' + (r + 1) + ', Spalte ' + (c + 1));
+
+                            input.addEventListener('click', function (ev) {
+                                ev.stopPropagation();
+                                handleCellTap(r, c);
+                            });
+
+                            input.addEventListener('input', function (ev) {
+                                handleLetterInput(r, c, ev.target);
+                            });
+
+                            input.addEventListener('keydown', function (ev) {
+                                handleKeyDown(ev, r, c);
+                            });
+
+                            cellDiv.appendChild(input);
+                            gridEl.appendChild(cellDiv);
+                        }
+                    }
+                }
+
+                function renderClueLists() {
+                    const acrossUl = document.getElementById('acrossCluesList');
+                    const downUl = document.getElementById('downCluesList');
+                    if (!acrossUl || !downUl) return;
+
+                    acrossUl.innerHTML = '';
+                    downUl.innerHTML = '';
+
+                    WORDS.forEach(function (wordObj) {
+                        const li = document.createElement('li');
+                        li.dataset.wordId = wordObj.id;
+                        li.className = 'clue-item' + (wordObj.special ? ' clue-item-special' : '');
+
+                        const textWrapper = document.createElement('div');
+                        const numSpan = document.createElement('span');
+                        numSpan.className = 'clue-num';
+                        numSpan.textContent = wordObj.number + '. ';
+
+                        const clueSpan = document.createElement('span');
+                        clueSpan.textContent = wordObj.clue;
+
+                        const lenSpan = document.createElement('span');
+                        lenSpan.className = 'clue-len';
+                        lenSpan.textContent = ' (' + wordObj.word.length + ')';
+
+                        textWrapper.appendChild(numSpan);
+                        textWrapper.appendChild(clueSpan);
+                        textWrapper.appendChild(lenSpan);
+
+                        if (wordObj.special) {
+                            const pill = document.createElement('span');
+                            pill.className = 'clue-pill-special';
+                            pill.textContent = 'Sonderfeld';
+                            textWrapper.appendChild(pill);
+                        }
+
+                        const markSpan = document.createElement('span');
+                        markSpan.className = 'clue-check-mark';
+
+                        li.appendChild(textWrapper);
+                        li.appendChild(markSpan);
+
+                        li.addEventListener('click', function () {
+                            resetStepHintBox();
+                            selectWord(wordObj.id, true);
+                        });
+
+                        if (wordObj.direction === 'across') {
+                            acrossUl.appendChild(li);
+                        } else {
+                            downUl.appendChild(li);
+                        }
+                    });
+                }
+
+                function handleCellTap(r, c) {
+                    const cell = gridData[r][c];
+                    if (!cell || !cell.letter) return;
+
+                    const sameCell = focusedCell.row === r && focusedCell.col === c;
+                    if (sameCell && cell.wordIds.length > 1) {
+                        const other = cell.wordIds.find(function (id) {
+                            return id !== activeWordId;
+                        });
+                        if (other) {
+                            activeWordId = other;
+                            resetStepHintBox();
+                        }
+                    } else if (cell.wordIds.indexOf(activeWordId) === -1) {
+                        activeWordId = cell.wordIds[0];
+                        resetStepHintBox();
+                    }
+
+                    focusedCell = { row: r, col: c };
+                    updateUIHighlights(false);
+                }
+
+                function handleLetterInput(r, c, inputEl) {
+                    clearValidationStyles();
+                    const cleaned = inputEl.value.replace(/[^a-zA-ZäöüÄÖÜß]/g, '');
+                    const letter = cleaned ? cleaned.slice(-1).toUpperCase() : '';
+
+                    gridData[r][c].userLetter = letter;
+                    inputEl.value = letter;
+                    saveProgress();
+                    updateProgress();
+
+                    if (letter) {
+                        moveFocusInActiveWord(1);
+                    }
+                }
+
+                function handleKeyDown(e, r, c) {
+                    if (e.key === 'Backspace') {
+                        e.preventDefault();
+                        clearValidationStyles();
+                        if (gridData[r][c].userLetter) {
+                            gridData[r][c].userLetter = '';
+                            e.target.value = '';
+                            saveProgress();
+                            updateProgress();
+                        } else {
+                            moveFocusInActiveWord(-1);
+                            const prevCell = gridData[focusedCell.row][focusedCell.col];
+                            prevCell.userLetter = '';
+                            const prevInput = getCellInput(focusedCell.row, focusedCell.col);
+                            if (prevInput) prevInput.value = '';
+                            saveProgress();
+                            updateProgress();
+                        }
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        moveGridFocus(r, c, 0, 1);
+                    } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        moveGridFocus(r, c, 0, -1);
+                    } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        moveGridFocus(r, c, 1, 0);
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        moveGridFocus(r, c, -1, 0);
+                    }
+                }
+
+                function moveFocusInActiveWord(delta) {
+                    const wordObj = WORDS.find(function (w) {
+                        return w.id === activeWordId;
+                    });
+                    if (!wordObj) return;
+
+                    const currentIdx =
+                        wordObj.direction === 'across'
+                            ? focusedCell.col - wordObj.col
+                            : focusedCell.row - wordObj.row;
+                    const nextIdx = currentIdx + delta;
+
+                    if (nextIdx >= 0 && nextIdx < wordObj.word.length) {
+                        focusedCell = {
+                            row: wordObj.direction === 'across' ? wordObj.row : wordObj.row + nextIdx,
+                            col: wordObj.direction === 'across' ? wordObj.col + nextIdx : wordObj.col
+                        };
+                        updateUIHighlights(true);
+                    }
+                }
+
+                function moveGridFocus(r, c, dRow, dCol) {
+                    let nr = r + dRow;
+                    let nc = c + dCol;
+                    while (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+                        if (gridData[nr][nc].letter) {
+                            focusedCell = { row: nr, col: nc };
+                            if (gridData[nr][nc].wordIds.indexOf(activeWordId) === -1) {
+                                activeWordId = gridData[nr][nc].wordIds[0];
+                            }
+                            updateUIHighlights(true);
+                            return;
+                        }
+                        nr += dRow;
+                        nc += dCol;
+                    }
+                }
+
+                function selectWord(wordId, shouldFocus) {
+                    const wordObj = WORDS.find(function (w) {
+                        return w.id === wordId;
+                    });
+                    if (!wordObj) return;
+
+                    activeWordId = wordId;
+                    let targetRow = wordObj.row;
+                    let targetCol = wordObj.col;
+
+                    for (let i = 0; i < wordObj.word.length; i++) {
+                        const r = wordObj.direction === 'across' ? wordObj.row : wordObj.row + i;
+                        const c = wordObj.direction === 'across' ? wordObj.col + i : wordObj.col;
+                        if (!gridData[r][c].userLetter) {
+                            targetRow = r;
+                            targetCol = c;
+                            break;
+                        }
+                    }
+
+                    focusedCell = { row: targetRow, col: targetCol };
+                    updateUIHighlights(Boolean(shouldFocus));
+                }
+
+                function updateUIHighlights(shouldFocus) {
+                    const wordObj = WORDS.find(function (w) {
+                        return w.id === activeWordId;
+                    });
+
+                    document.querySelectorAll('.cell-active-box').forEach(function (box) {
+                        const r = Number(box.dataset.row);
+                        const c = Number(box.dataset.col);
+                        const cell = gridData[r][c];
+
+                        box.classList.remove('cell-in-word', 'cell-focused');
+                        if (cell.wordIds.indexOf(activeWordId) !== -1) {
+                            box.classList.add('cell-in-word');
+                        }
+                        if (r === focusedCell.row && c === focusedCell.col) {
+                            box.classList.add('cell-focused');
+                        }
+                    });
+
+                    if (wordObj) {
+                        const dirText = wordObj.direction === 'across' ? 'Waagerecht' : 'Senkrecht';
+                        document.getElementById('activeClueBadge').textContent = wordObj.number + ' ' + dirText;
+                        document.getElementById('activeClueText').textContent =
+                            wordObj.clue + ' (' + wordObj.word.length + ' Buchstaben)';
+
+                        const specialTag = document.getElementById('activeSpecialTag');
+                        if (wordObj.special) {
+                            specialTag.classList.remove('hidden');
+                        } else {
+                            specialTag.classList.add('hidden');
+                        }
+                    }
+
+                    document.querySelectorAll('.clue-item').forEach(function (li) {
+                        if (li.dataset.wordId === activeWordId) {
+                            li.classList.add('clue-item-active');
+                        } else {
+                            li.classList.remove('clue-item-active');
+                        }
+                    });
+
+                    if (shouldFocus) {
+                        const input = getCellInput(focusedCell.row, focusedCell.col);
+                        if (input) {
+                            input.focus();
+                        }
+                    }
+                }
+
+                function showStepHint(stepNum, htmlContent) {
+                    const box = document.getElementById('stepHintBox');
+                    const indicator = document.getElementById('stepIndicator');
+                    if (indicator) {
+                        indicator.textContent = 'Lösungsschritt ' + stepNum + ' angezeigt';
+                    }
+                    if (box) {
+                        box.innerHTML = htmlContent;
+                        box.classList.remove('hidden');
+                    }
+                }
+
+                function resetStepHintBox() {
+                    const box = document.getElementById('stepHintBox');
+                    const indicator = document.getElementById('stepIndicator');
+                    if (indicator) {
+                        indicator.textContent = 'Bereit für Schritt 1';
+                    }
+                    if (box) {
+                        box.innerHTML = '';
+                        box.classList.add('hidden');
+                    }
+                }
+
+                function updateProgress(isInitialLoad) {
+                    let solved = 0;
+
+                    WORDS.forEach(function (wordObj) {
+                        let completeAndRight = true;
+                        for (let i = 0; i < wordObj.word.length; i++) {
+                            const r = wordObj.direction === 'across' ? wordObj.row : wordObj.row + i;
+                            const c = wordObj.direction === 'across' ? wordObj.col + i : wordObj.col;
+                            if (gridData[r][c].userLetter !== wordObj.word[i]) {
+                                completeAndRight = false;
+                                break;
+                            }
+                        }
+
+                        const li = document.querySelector('.clue-item[data-word-id="' + wordObj.id + '"]');
+                        const mark = li ? li.querySelector('.clue-check-mark') : null;
+                        if (completeAndRight) {
+                            solved++;
+                            if (mark) mark.textContent = '✓';
+                            if (li) li.classList.add('clue-item-solved');
+                        } else {
+                            if (mark) mark.textContent = '';
+                            if (li) li.classList.remove('clue-item-solved');
+                        }
+                    });
+
+                    document.getElementById('progressText').textContent = solved + ' / ' + WORDS.length + ' gelöst';
+                    document.getElementById('progressBar').style.width = ((solved / WORDS.length) * 100) + '%';
+
+                    if (solved === WORDS.length && !hasCelebratedWin) {
+                        hasCelebratedWin = true;
+                        if (isInitialLoad) return; // bereits früher gelöst – nicht erneut feiern
+                        if (document.activeElement && document.activeElement.blur) {
+                            document.activeElement.blur(); // Bildschirmtastatur schließen
+                        }
+                        if (typeof window.celebrateWin === 'function') {
+                            window.celebrateWin();
+                        }
+                        setTimeout(function () {
+                            const modal = document.getElementById('winModal');
+                            if (modal) modal.classList.add('open');
+                        }, 600);
+                    }
+                }
+
+                function showToast(msg, type) {
+                    const toast = document.getElementById('statusToast');
+                    if (!toast) return;
+                    toast.textContent = msg;
+                    toast.className = 'toast-box toast-' + (type || 'info');
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(function () {
+                        toast.classList.add('hidden');
+                    }, 3400);
+                }
+
+                function setupControls() {
+                    document.getElementById('prevClueBtn').addEventListener('click', function () {
+                        const idx = WORDS.findIndex(function (w) { return w.id === activeWordId; });
+                        const prevIdx = (idx - 1 + WORDS.length) % WORDS.length;
+                        resetStepHintBox();
+                        selectWord(WORDS[prevIdx].id, true);
+                    });
+
+                    document.getElementById('nextClueBtn').addEventListener('click', function () {
+                        const idx = WORDS.findIndex(function (w) { return w.id === activeWordId; });
+                        const nextIdx = (idx + 1) % WORDS.length;
+                        resetStepHintBox();
+                        selectWord(WORDS[nextIdx].id, true);
+                    });
+
+                    document.getElementById('step1Btn').addEventListener('click', function () {
+                        const wordObj = WORDS.find(function (w) { return w.id === activeWordId; });
+                        if (!wordObj) return;
+                        const dirLabel = wordObj.direction === 'across' ? 'Waagerecht' : 'Senkrecht';
+                        showStepHint(
+                            1,
+                            '<strong>💡 Denkanstoß (' + wordObj.number + ' ' + dirLabel + '):</strong> ' + wordObj.hintStep1
+                        );
+                    });
+
+                    document.getElementById('step2Btn').addEventListener('click', function () {
+                        const wordObj = WORDS.find(function (w) { return w.id === activeWordId; });
+                        if (!wordObj) return;
+                        const first = wordObj.word[0];
+                        const last = wordObj.word[wordObj.word.length - 1];
+                        const innerCount = Math.max(0, wordObj.word.length - 2);
+                        const middle = Array.from({ length: innerCount }, function () { return '_'; }).join(' ');
+                        showStepHint(
+                            2,
+                            '<strong>🔤 Anfang &amp; Ende (' + wordObj.word.length + ' Buchstaben):</strong><br>' +
+                            '<span class="pattern-chip">' + first + (middle ? ' ' + middle : '') + ' ' + last + '</span>'
+                        );
+                    });
+
+                    document.getElementById('step3Btn').addEventListener('click', function () {
+                        clearValidationStyles();
+                        const cell = gridData[focusedCell.row][focusedCell.col];
+                        if (!cell || !cell.letter) return;
+
+                        cell.userLetter = cell.letter;
+                        const input = getCellInput(focusedCell.row, focusedCell.col);
+                        if (input) input.value = cell.letter;
+
+                        saveProgress();
+                        updateProgress();
+                        showStepHint(
+                            3,
+                            '<strong>✨ 1 Buchstabe aufgedeckt:</strong> Im aktuell markierten Feld steht <strong>„' + cell.letter + '“</strong>.'
+                        );
+                        moveFocusInActiveWord(1);
+                    });
+
+                    document.getElementById('checkBtn').addEventListener('click', function () {
+                        clearValidationStyles();
+                        let filled = 0;
+                        let wrong = 0;
+
+                        document.querySelectorAll('.cell-active-box').forEach(function (box) {
+                            const r = Number(box.dataset.row);
+                            const c = Number(box.dataset.col);
+                            const cell = gridData[r][c];
+                            if (cell.userLetter) {
+                                filled++;
+                                if (cell.userLetter === cell.letter) {
+                                    box.classList.add('cell-correct');
+                                } else {
+                                    box.classList.add('cell-wrong');
+                                    wrong++;
+                                }
+                            }
+                        });
+
+                        if (filled === 0) {
+                            showToast('Trage zuerst ein paar Buchstaben ein.', 'info');
+                        } else if (wrong === 0) {
+                            showToast('Sehr gut! Alle bisherigen Buchstaben stimmen.', 'success');
+                        } else {
+                            showToast(wrong + ' Buchstabe(n) sind noch nicht passend (rot markiert).', 'error');
+                        }
+                    });
+
+                    document.getElementById('resetBtn').addEventListener('click', function () {
+                        clearValidationStyles();
+                        resetStepHintBox();
+                        hasCelebratedWin = false;
+
+                        for (let r = 0; r < GRID_SIZE; r++) {
+                            for (let c = 0; c < GRID_SIZE; c++) {
+                                if (gridData[r][c].letter) {
+                                    gridData[r][c].userLetter = '';
+                                    const input = getCellInput(r, c);
+                                    if (input) input.value = '';
+                                }
+                            }
+                        }
+
+                        saveProgress();
+                        updateProgress();
+                        selectWord(WORDS[0].id, false);
+                        showToast('Das Rätsel wurde zurückgesetzt.', 'info');
+                    });
+
+                    document.getElementById('replayWinBtn').addEventListener('click', function () {
+                        if (typeof window.celebrateWin === 'function') window.celebrateWin();
+                    });
+
+                    document.getElementById('closeWinModalBtn').addEventListener('click', function () {
+                        const modal = document.getElementById('winModal');
+                        if (modal) modal.classList.remove('open');
+                    });
+                }
+
+                function createSnowflakes() {
+                    const container = document.getElementById('snowContainer');
+                    if (!container) return;
+                    container.innerHTML = '';
+
+                    for (let i = 0; i < 20; i++) {
+                        const flake = document.createElement('div');
+                        flake.className = 'snowflake';
+                        flake.textContent = '❄';
+                        flake.style.left = (Math.random() * 100) + 'vw';
+                        flake.style.fontSize = (Math.random() * 10 + 10) + 'px';
+                        flake.style.animationDuration = (Math.random() * 9 + 10) + 's';
+                        flake.style.animationDelay = (Math.random() * 8) + 's';
+                        container.appendChild(flake);
+                    }
+                }
+
+                createSnowflakes();
+                initGridData();
+                renderGrid();
+                renderClueLists();
+                setupControls();
+                updateUIHighlights(false);
+                updateProgress(true);
+            } catch (initErr) {
+                showFatalError(initErr);
+            }
+        });
+    </script>
+</body>
+
+</html>
