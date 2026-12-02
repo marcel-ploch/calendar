@@ -1,8 +1,13 @@
 // Service Worker: Offline-Cache für das Türchen-3-Rätsel
-const CACHE = 'tuerchen3-v1';
+// Strategie: erst Netz (Updates kommen sofort an), bei fehlendem Netz der Cache.
+const CACHE = 'tuerchen3-v2';
 const ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './door.css',
+  './effects.js',
+  './puzzle.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -23,23 +28,20 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first für die Seite (Updates kommen sofort an), Cache-first für den Rest
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
-
-  event.respondWith(caches.match(req).then((cached) => cached || fetch(req)));
+          const key = req.mode === 'navigate' ? './index.html' : req;
+          caches.open(CACHE).then((cache) => cache.put(key, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: true }))
+  );
 });
