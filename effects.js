@@ -566,15 +566,93 @@
         }
     }
 
+    /* ---------- Sperre bis zum 3. Dezember ---------- */
+    const UNLOCK_AT = new Date(2026, 11, 3, 0, 0, 0); // 3. Dezember 2026, 0:00 Uhr Ortszeit
+    const isDoorLocked = function () { return Date.now() < UNLOCK_AT.getTime(); };
+
+    /** Dumpfes Klopfen/Klappern, wenn das verschlossene Türchen angetippt wird. */
+    function playKnock() {
+        const ctx = getAudio();
+        if (!ctx) return;
+        const t = ctx.currentTime + 0.01;
+        [0, 0.13].forEach(function (offset) {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(190, t + offset);
+            o.frequency.exponentialRampToValueAtTime(70, t + offset + 0.09);
+            g.gain.setValueAtTime(0.35, t + offset);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.13);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(t + offset);
+            o.stop(t + offset + 0.15);
+        });
+    }
+
+    function formatCountdown(ms) {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const d = Math.floor(total / 86400);
+        const h = Math.floor((total % 86400) / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        const parts = [];
+        if (d) parts.push(d + (d === 1 ? ' Tag' : ' Tage'));
+        if (d || h) parts.push(h + ' Std.');
+        parts.push(m + ' Min.');
+        if (!d) parts.push(s + ' Sek.');
+        return 'Noch ' + parts.join(' ');
+    }
+
     window.addEventListener('DOMContentLoaded', function () {
         const overlay = document.getElementById('doorOverlay');
         const frame = document.getElementById('doorFrame');
         const leaf = document.getElementById('doorLeaf');
         if (!overlay || !frame || !leaf) return;
 
+        const lockBox = document.getElementById('doorLock');
+        const countdown = document.getElementById('doorCountdown');
+        let lockTimer = null;
+
+        function updateLock() {
+            if (isDoorLocked()) {
+                overlay.classList.add('locked');
+                leaf.setAttribute('aria-label', 'Türchen 3 ist noch verschlossen – es öffnet sich am 3. Dezember');
+                if (countdown) countdown.textContent = formatCountdown(UNLOCK_AT.getTime() - Date.now());
+                return;
+            }
+            // Freigeschaltet (auch live, wenn die Seite über Mitternacht offen ist)
+            overlay.classList.remove('locked');
+            leaf.setAttribute('aria-label', 'Türchen 3 öffnen');
+            if (lockTimer) {
+                clearInterval(lockTimer);
+                lockTimer = null;
+                overlay.classList.add('just-unlocked');
+            }
+        }
+
+        updateLock();
+        if (isDoorLocked()) lockTimer = setInterval(updateLock, 1000);
+
+        function rattle() {
+            playKnock();
+            leaf.classList.remove('rattle');
+            void leaf.offsetWidth;
+            leaf.classList.add('rattle');
+            if (lockBox) {
+                lockBox.classList.remove('nudge');
+                void lockBox.offsetWidth;
+                lockBox.classList.add('nudge');
+            }
+            if (navigator.vibrate) { try { navigator.vibrate([40, 30, 40]); } catch (e) { /* optional */ } }
+        }
+
         let opened = false;
         function openDoor() {
             if (opened) return;
+            if (isDoorLocked()) {
+                rattle();
+                return;
+            }
             opened = true;
             const audio = getAudio(); // Audio im Nutzer-Gesten-Kontext freischalten (iOS/Safari)
             if (!isMusicMuted()) {

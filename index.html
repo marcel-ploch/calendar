@@ -70,12 +70,18 @@
                         <span class="door-number">3</span>
                         <span class="door-star" aria-hidden="true">⭐</span>
                         <span class="door-knob" aria-hidden="true"></span>
+                        <span class="door-padlock" aria-hidden="true">🔒</span>
                     </span>
                     <span class="door-back" aria-hidden="true"></span>
                 </button>
             </div>
         </div>
         <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+        <div id="doorLock" class="door-lock" role="status" aria-live="polite">
+            <strong>🔒 Noch ein bisschen Geduld!</strong>
+            <span>Dieses Türchen darf erst am <b>3. Dezember</b> geöffnet werden.</span>
+            <span id="doorCountdown" class="door-countdown"></span>
+        </div>
     </div>
 
     <canvas id="confettiCanvas" aria-hidden="true"></canvas>
