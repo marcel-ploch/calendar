@@ -536,6 +536,7 @@
         });
     });
     window.__music = Music; // für Tests in den DevTools
+    window.__fx = { getAudio: getAudio, playChime: playChime, launchConfetti: launchConfetti };
 
     /** Wird vom Rätsel aufgerufen, sobald alles gelöst ist. */
     window.celebrateWin = function () {
@@ -566,9 +567,14 @@
         }
     }
 
-    /* ---------- Sperre bis zum 3. Dezember ---------- */
-    const UNLOCK_AT = new Date(2026, 11, 3, 0, 0, 0); // 3. Dezember 2026, 0:00 Uhr Ortszeit
-    const isDoorLocked = function () { return Date.now() < UNLOCK_AT.getTime(); };
+    /* ---------- Sperre bis zum Tag des Türchens ---------- */
+    // Türnummer kommt aus <body data-door="…">, Standard ist Türchen 3
+    const DOOR = parseInt((document.body && document.body.dataset.door) || document.documentElement.dataset.door || '3', 10) || 3;
+    const UNLOCK_AT = new Date(2026, 11, DOOR, 0, 0, 0); // DOOR. Dezember 2026, 0:00 Uhr Ortszeit
+    // Zum Testen (nur lokal): ?heute=5 simuliert den 5. Dezember
+    const TEST_DAY = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? parseInt(new URLSearchParams(location.search).get('heute') || '', 10) : NaN;
+    const nowMs = function () { return isNaN(TEST_DAY) ? Date.now() : new Date(2026, 11, TEST_DAY, 12, 0, 0).getTime(); };
+    const isDoorLocked = function () { return nowMs() < UNLOCK_AT.getTime(); };
 
     /** Dumpfes Klopfen/Klappern, wenn das verschlossene Türchen angetippt wird. */
     function playKnock() {
@@ -616,13 +622,13 @@
         function updateLock() {
             if (isDoorLocked()) {
                 overlay.classList.add('locked');
-                leaf.setAttribute('aria-label', 'Türchen 3 ist noch verschlossen – es öffnet sich am 3. Dezember');
-                if (countdown) countdown.textContent = formatCountdown(UNLOCK_AT.getTime() - Date.now());
+                leaf.setAttribute('aria-label', 'Türchen ' + DOOR + ' ist noch verschlossen – es öffnet sich am ' + DOOR + '. Dezember');
+                if (countdown) countdown.textContent = formatCountdown(UNLOCK_AT.getTime() - nowMs());
                 return;
             }
             // Freigeschaltet (auch live, wenn die Seite über Mitternacht offen ist)
             overlay.classList.remove('locked');
-            leaf.setAttribute('aria-label', 'Türchen 3 öffnen');
+            leaf.setAttribute('aria-label', 'Türchen ' + DOOR + ' öffnen');
             if (lockTimer) {
                 clearInterval(lockTimer);
                 lockTimer = null;
@@ -672,6 +678,7 @@
                 leaf.blur();
                 overlay.classList.add('done');
                 overlay.inert = true;
+                document.dispatchEvent(new CustomEvent('door-opened'));
             }, 4200);
         }
 
