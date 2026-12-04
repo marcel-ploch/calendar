@@ -1,0 +1,132 @@
+/* =========================================================
+   Leuchten für alle Seiten (Sprites aus tools/sprite-sheet-lights.png)
+   ========================================================= */
+
+/* Lichterkette: Birnen glühen und pulsieren */
+.garland-glow {
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    animation: garlandPulse 2.8s ease-in-out infinite;
+}
+
+.garland-glow:nth-of-type(2n) {
+    animation-delay: -1.4s;
+}
+
+@keyframes garlandPulse {
+
+    0%,
+    100% {
+        filter: brightness(0.92) saturate(1.05) drop-shadow(0 0 2px rgba(255, 225, 150, 0.35));
+    }
+
+    50% {
+        filter: brightness(1.25) saturate(1.2) drop-shadow(0 0 9px rgba(255, 225, 150, 0.85));
+    }
+}
+
+/* Laterne: flackerndes Kerzenlicht */
+.lantern-glow {
+    pointer-events: none;
+    animation: lanternFlicker 3.4s ease-in-out infinite;
+}
+
+@keyframes lanternFlicker {
+
+    0%,
+    100% {
+        filter: brightness(1) drop-shadow(0 0 6px rgba(255, 190, 80, 0.6));
+    }
+
+    20% {
+        filter: brightness(1.18) drop-shadow(0 0 14px rgba(255, 200, 90, 0.95));
+    }
+
+    35% {
+        filter: brightness(0.9) drop-shadow(0 0 5px rgba(255, 180, 70, 0.5));
+    }
+
+    60% {
+        filter: brightness(1.1) drop-shadow(0 0 11px rgba(255, 200, 90, 0.85));
+    }
+}
+
+/* Beleuchtete Tanne: Lichter funkeln */
+.tree-glow {
+    pointer-events: none;
+    animation: treeTwinkle 3s ease-in-out infinite;
+}
+
+@keyframes treeTwinkle {
+
+    0%,
+    100% {
+        filter: brightness(0.95) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.4));
+    }
+
+    50% {
+        filter: brightness(1.18) saturate(1.15) drop-shadow(0 0 10px rgba(255, 230, 160, 0.55));
+    }
+}
+
+/* Lichtfunke (Sprite) – überlagert und funkelt */
+.flare {
+    position: absolute;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: center / contain no-repeat;
+    animation: flareTwinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes flareTwinkle {
+
+    0%,
+    100% {
+        opacity: 0.3;
+        transform: scale(0.7) rotate(0deg);
+    }
+
+    45% {
+        opacity: 1;
+        transform: scale(1.1) rotate(12deg);
+    }
+
+    65% {
+        opacity: 0.8;
+    }
+}
+
+.flare.steady {
+    animation-name: flareBreath;
+    animation-duration: 3.6s;
+}
+
+@keyframes flareBreath {
+
+    0%,
+    100% {
+        opacity: 0.75;
+        transform: scale(1);
+    }
+
+    30% {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+
+    55% {
+        opacity: 0.65;
+        transform: scale(0.96);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .garland-glow,
+    .lantern-glow,
+    .tree-glow,
+    .flare {
+        animation: none !important;
+    }
+}

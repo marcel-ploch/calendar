@@ -281,7 +281,6 @@
 
 .sprite.garland {
     z-index: 4;
-    animation: garlandGlow 2.6s ease-in-out infinite;
 }
 
 .sprite.garland:nth-of-type(2n) {
@@ -516,10 +515,10 @@
     white-space: nowrap;
     z-index: 25;
     pointer-events: none;
-    animation: hintPulse 1.6s ease-in-out infinite;
+    animation: boardHintPulse 1.6s ease-in-out infinite;
 }
 
-@keyframes hintPulse {
+@keyframes boardHintPulse {
 
     0%,
     100% {

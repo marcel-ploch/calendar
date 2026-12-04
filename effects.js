@@ -192,11 +192,12 @@
 
     /* ---------- Türchen ---------- */
     function spawnSparkles(frame) {
-        const emojis = ['✨', '⭐', '❄️', '✨', '🌟'];
+        // Lichtfunken aus dem Licht-Bogen statt Emojis
+        const flares = ['flare-star', 'flare-star-warm', 'flare-blue', 'flare-warm', 'flare-snow'];
         for (let i = 0; i < 14; i++) {
             const s = document.createElement('span');
-            s.className = 'sparkle';
-            s.textContent = emojis[i % emojis.length];
+            s.className = 'sparkle sparkle-flare';
+            s.style.backgroundImage = 'url(assets/sprites/' + flares[i % flares.length] + '.webp)';
             const a = (i / 14) * Math.PI * 2;
             const d = 90 + Math.random() * 70;
             s.style.left = '50%';
@@ -268,7 +269,47 @@
         return 'Noch ' + parts.join(' ');
     }
 
+    /** Licht-Deko rund um das Türchen und im Kopf der Seite (Sprites, leuchten über lights.css) */
+    function decorate() {
+        const S = 'assets/sprites/';
+        const img = function (src, cls, parent) {
+            const i = document.createElement('img');
+            i.src = S + src + '.webp';
+            i.alt = '';
+            i.className = cls;
+            i.setAttribute('aria-hidden', 'true');
+            parent.appendChild(i);
+            return i;
+        };
+        const board = document.querySelector('.advent-board');
+        if (board) {
+            img('l-garland-a', 'board-garland garland-glow', board);
+            img('l-lantern-hang', 'board-lantern left lantern-glow', board);
+            img('l-lantern-hang', 'board-lantern right lantern-glow', board);
+        }
+        const face = document.querySelector('.door-face');
+        if (face) img('l-wreath', 'door-wreath', face);
+        const overlay = document.getElementById('doorOverlay');
+        if (overlay) {
+            img('ltree-c', 'overlay-tree left tree-glow', overlay);
+            img('ltree-e', 'overlay-tree right tree-glow', overlay);
+        }
+        // Rätsel-Seite: Lichterkette im Kopf statt der gezeichneten
+        const head = document.querySelector('.top');
+        const lights = document.getElementById('lights');
+        if (head && lights) {
+            const g = document.createElement('div');
+            g.className = 'header-garland';
+            g.setAttribute('aria-hidden', 'true');
+            img('l-garland-e', 'garland-glow', g);
+            img('l-garland-b', 'garland-glow', g);
+            head.insertBefore(g, lights);
+            lights.style.display = 'none';
+        }
+    }
+
     window.addEventListener('DOMContentLoaded', function () {
+        decorate();
         if (DEBUG) {
             showDebugBadge();
             // Debug-Modus beim Zurückgehen ins Elfenhaus beibehalten

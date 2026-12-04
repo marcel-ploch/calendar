@@ -406,9 +406,9 @@ body {
 
 .house {
     position: relative;
-    width: 84%;
+    width: 94%;
     margin: 0 auto;
-    aspect-ratio: 400 / 800;
+    aspect-ratio: 474 / 876;
     container-type: inline-size;
     z-index: 2;
     filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
@@ -558,7 +558,6 @@ body {
     font: inherit;
     cursor: pointer;
     perspective: 40cqw;
-    transform: rotate(var(--tilt, 0deg));
     outline: none;
 }
 
@@ -690,7 +689,7 @@ body {
     background:
         linear-gradient(#5f3b1a, #5f3b1a) 0 20% / 100% 9% no-repeat,
         linear-gradient(#5f3b1a, #5f3b1a) 0 80% / 100% 9% no-repeat,
-        repeating-linear-gradient(90deg, #9a6331 0, #8a5629 1.75cqw, rgba(0, 0, 0, 0) 1.75cqw, rgba(0, 0, 0, 0) 2.1cqw);
+        repeating-linear-gradient(90deg, #9a6331 0, #8a5629 29%, rgba(0, 0, 0, 0) 29%, rgba(0, 0, 0, 0) 33.4%);
     box-shadow: inset 0 0 0 0.35cqw var(--wood-dark), inset 0 0 1.6cqw rgba(0, 0, 0, 0.35);
     transition: transform 1.5s cubic-bezier(.3, 1.3, .45, 1), filter 1.5s ease;
     backface-visibility: visible;
@@ -1026,7 +1025,7 @@ body {
 }
 
 .win:active {
-    transform: rotate(var(--tilt, 0deg)) scale(0.96);
+    transform: scale(0.96);
 }
 
 /* ---------- Schatten einer Elfe ---------- */
@@ -1402,5 +1401,347 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .music-toggle.waiting {
         animation: none;
+    }
+}
+
+/* =========================================================
+   Sprite-Haus (assets/sprites/house.webp)
+   Ebenen: Räume hinter den Scheiben → Haus-Bild → Leuchten → Fensterläden
+   ========================================================= */
+.rooms,
+.house-lights {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.rooms {
+    z-index: 1;
+}
+
+.house-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.house-lights {
+    z-index: 3;
+}
+
+.windows {
+    z-index: 4;
+}
+
+.house .smoke {
+    z-index: 0;
+}
+
+/* Rahmen, Fensterkreuz und Bank liefert das Sprite */
+.win::before {
+    display: none;
+}
+
+/* Räume hinter den Scheiben: gleiche Zustände wie die Knöpfe */
+.rooms .win-room {
+    position: absolute;
+    border-radius: 0;
+}
+
+.win-room.is-open {
+    background: radial-gradient(circle at 50% 78%, #ffb08a 0%, #ec5a3c 30%, #a3241a 62%, #4a0c08 100%);
+    animation: candle 3.1s ease-in-out infinite;
+    animation-delay: var(--d, 0s);
+}
+
+.win-room.is-open::after {
+    opacity: 1;
+    transition: opacity 0.8s ease 0.5s;
+}
+
+.win-room.is-open .win-letter {
+    opacity: 1;
+    animation: letterGlow 3s ease-in-out infinite;
+}
+
+.win-room.is-today {
+    background: radial-gradient(circle at 50% 55%, #fff6d8 0%, #ffd27a 40%, #f59e0b 85%);
+}
+
+/* Die Tür: rote Türflügel statt Holzläden */
+.shape-door .shutter {
+    background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0) 0 46%, rgba(0, 0, 0, 0.18) 46% 54%, rgba(0, 0, 0, 0) 54%),
+        repeating-linear-gradient(90deg, #d62828 0, #b71c1c 30%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 33.4%);
+    box-shadow: inset 0 0 0 0.35cqw #7f1010, inset 0 0 1.6cqw rgba(0, 0, 0, 0.35);
+}
+
+.win.shape-door::after {
+    inset: -3cqw;
+}
+
+/* schmale Fenster in der Mitte: kleinerer Lichthof */
+.win.narrow::after {
+    inset: -3cqw;
+}
+
+/* Lichterkette am Dach und Laternen: Lichtfunken aus dem Licht-Bogen (lights.css) */
+.bulb-glow {
+    width: 7cqw;
+    height: 7cqw;
+    margin: -3.5cqw 0 0 -3.5cqw;
+}
+
+.lamp-glow {
+    width: 15cqw;
+    height: 15cqw;
+    margin: -7.5cqw 0 0 -7.5cqw;
+}
+
+.lamp-glow:nth-child(odd) {
+    animation-delay: -1.7s;
+}
+
+/* Deko vor dem Haus (Sprites) */
+.scene .deco {
+    position: absolute;
+    height: auto;
+    pointer-events: none;
+    z-index: 4;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.4));
+}
+
+.scene .tree-l {
+    left: -3%;
+    bottom: 2%;
+    width: 24%;
+}
+
+.scene .tree-r {
+    right: -3%;
+    bottom: 2.5%;
+    width: 25%;
+}
+
+.scene .gifts-l {
+    left: 14%;
+    bottom: 1.5%;
+    width: 9%;
+    z-index: 5;
+}
+
+.scene .gifts-l2 {
+    left: 21%;
+    bottom: 1%;
+    width: 7.5%;
+    z-index: 5;
+}
+
+.scene .elf-front {
+    left: 63%;
+    bottom: 1.2%;
+    width: 11%;
+    z-index: 5;
+    transform-origin: 50% 100%;
+    animation: elfWave 3.2s ease-in-out infinite;
+}
+
+@keyframes elfWave {
+
+    0%,
+    100% {
+        transform: rotate(0deg) translateY(0);
+    }
+
+    25% {
+        transform: rotate(-3deg) translateY(-2%);
+    }
+
+    50% {
+        transform: rotate(2deg) translateY(0);
+    }
+}
+
+.scene .gift-r {
+    right: 18%;
+    bottom: 1.2%;
+    width: 7%;
+    z-index: 5;
+}
+
+/* Nordpol-Szene */
+.northpole {
+    position: relative;
+    width: min(100%, 440px);
+    aspect-ratio: 400 / 165;
+    margin-top: -2px;
+}
+
+.northpole .np,
+.np-sign,
+.np-igloo {
+    position: absolute;
+    height: auto;
+    filter: drop-shadow(0 5px 6px rgba(60, 80, 120, 0.35));
+}
+
+.np-sign {
+    left: 2%;
+    bottom: 6%;
+    width: 17%;
+}
+
+.np-sign img,
+.np-igloo img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.np-sign span {
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: 28.5%;
+    text-align: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 800;
+    font-size: clamp(7px, 2.1vw, 9.5px);
+    letter-spacing: 0.04em;
+    color: #fde68a;
+    text-shadow: 0 1px 0 #3f2412;
+    transform: rotate(-3deg);
+}
+
+.northpole .sled {
+    left: 21%;
+    bottom: 5%;
+    width: 23%;
+}
+
+.northpole .sled-gift {
+    left: 26%;
+    bottom: 33%;
+    width: 8%;
+}
+
+.northpole .sled-gift2 {
+    left: 33%;
+    bottom: 31%;
+    width: 7%;
+}
+
+.np-igloo {
+    left: 46%;
+    bottom: 4%;
+    width: 31%;
+}
+
+.igloo-light {
+    position: absolute;
+    left: 22%;
+    right: 22%;
+    bottom: 2%;
+    aspect-ratio: 1;
+}
+
+.np-lamp {
+    position: absolute;
+    left: 77%;
+    bottom: 5%;
+    width: 7.5%;
+}
+
+.np-lamp img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.np-lamp .flare {
+    left: -60%;
+    right: -60%;
+    top: -12%;
+    aspect-ratio: 1;
+}
+
+.northpole .pile {
+    left: -2%;
+    bottom: -2%;
+    width: 22%;
+    opacity: 0.95;
+}
+
+/* Lichterkette über dem Titel */
+.top-garland {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: env(safe-area-inset-top, 0px);
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.top-garland img {
+    width: min(50%, 240px);
+    height: auto;
+    margin-top: -6px;
+}
+
+.page {
+    padding-top: calc(54px + env(safe-area-inset-top, 0px));
+}
+
+.northpole .snowman {
+    right: 4%;
+    bottom: 6%;
+    width: 15%;
+}
+
+.northpole .rocks {
+    left: 75%;
+    bottom: 3%;
+    width: 12%;
+}
+
+.northpole .cane {
+    left: 43%;
+    bottom: 8%;
+    width: 4%;
+}
+
+.northpole .ginger {
+    right: 0.5%;
+    bottom: 2%;
+    width: 6%;
+}
+
+/* Schlitten-Silhouette aus dem Sprite-Bogen */
+.sleigh img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: brightness(0.16) drop-shadow(0 0 1.5px rgba(190, 225, 255, 0.55));
+}
+
+.sleigh.fly img {
+    animation: sleighBob 1.6s ease-in-out infinite;
+}
+
+.sleigh.rtl img {
+    scale: -1 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .scene .elf-front {
+        animation: none !important;
     }
 }

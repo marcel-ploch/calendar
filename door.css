@@ -475,3 +475,90 @@
     color: #fde68a;
     font-size: 16px;
 }
+
+/* ---------- Licht-Deko (Sprites aus dem Licht-Bogen, siehe effects.js decorate()) ---------- */
+.board-garland {
+    position: absolute;
+    left: 10%;
+    top: 30px;
+    width: 80%;
+    height: auto;
+    z-index: 3;
+}
+
+.board-lantern {
+    position: absolute;
+    top: 34%;
+    width: 46px;
+    height: auto;
+    z-index: 3;
+    transform-origin: 50% 0;
+}
+
+.board-lantern.left {
+    left: -40px;
+    animation: lanternFlicker 3.4s ease-in-out infinite, lanternSwing 4.2s ease-in-out infinite;
+}
+
+.board-lantern.right {
+    right: -40px;
+    animation: lanternFlicker 3.4s ease-in-out -1.7s infinite, lanternSwing 4.6s ease-in-out -2s infinite;
+}
+
+@keyframes lanternSwing {
+
+    0%,
+    100% {
+        rotate: -4deg;
+    }
+
+    50% {
+        rotate: 4deg;
+    }
+}
+
+.door-wreath {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 64%;
+    height: auto;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
+}
+
+.door-face .door-number {
+    position: relative;
+    z-index: 1;
+}
+
+.overlay-tree {
+    position: absolute;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: min(26vw, 130px);
+    height: auto;
+    z-index: 0;
+}
+
+.overlay-tree.left {
+    left: 2vw;
+}
+
+.overlay-tree.right {
+    right: 2vw;
+}
+
+.sparkle-flare {
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    background: center / contain no-repeat;
+    mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .board-lantern {
+        animation: none !important;
+    }
+}

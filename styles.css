@@ -798,3 +798,29 @@ button {
     text-decoration: none;
     box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
 }
+
+/* Lichterkette (Sprite) im Kopf der Rätsel-Seite */
+.header-garland {
+    display: flex;
+    justify-content: center;
+    margin: 0 -8px -6px;
+    pointer-events: none;
+}
+
+.header-garland img {
+    width: 50%;
+    max-width: 240px;
+    height: auto;
+}
+
+.modal-sprites {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.modal-sprites img {
+    height: 64px;
+    width: auto;
+}

@@ -293,9 +293,9 @@
         // Werkstatt mit Förderband
         const shop = el('div', 'workshop', board);
         el('div', 'belt', shop);
-        sprite('garland', 0.25, -0.12, 1.9, 'garland');
-        sprite('garland2', 2.05, -0.1, 1.9, 'garland');
-        sprite('garland3', 3.85, -0.12, 1.9, 'garland');
+        sprite('l-garland-a', 0.2, -0.3, 1.95, 'garland garland-glow');
+        sprite('l-garland-c', 2.05, -0.28, 1.95, 'garland garland-glow');
+        sprite('l-garland-b', 3.9, -0.3, 1.95, 'garland garland-glow');
         sprite('elf', -0.12, 0.05, 0.95, 'elf-sprite');
         sprite('cabin', 5.55, -0.55, 2.2, 'cabin');
         const count = el('div', 'belt-count', board);
@@ -307,9 +307,9 @@
             b.style.top = 'calc(var(--u) * ' + BAY_TOP + ')';
             el('span', '', b).textContent = 'Rampe ' + (i + 1);
         });
-        sprite('lamp', 0.12, 1.55, 0.5);
+        sprite('l-post-a', 0.08, 1.45, 0.62, 'lantern-glow');
         sprite('snowman', 0.02, 2.85, 0.78);
-        sprite('tree', 6.78, 2.1, 0.85);
+        sprite('ltree-c', 6.72, 2.05, 0.95, 'tree-glow');
         sprite('cane-red', 6.9, 1.4, 0.42);
 
         el('div', 'road', board);
@@ -327,7 +327,7 @@
         // Winterlicher Vordergrund unter dem Parkplatz
         sprite('fence', 0.1, 12.72, 3.4);
         sprite('fence', 4.1, 12.72, 3.4);
-        sprite('tree2', -0.15, 12.35, 0.95);
+        sprite('ltree-a', -0.2, 12.25, 1.05, 'tree-glow');
         sprite('trees-small', 3.25, 12.62, 1.05);
         sprite('gingerbread', 2.3, 12.85, 0.55);
         sprite('cane-green', 5.25, 12.75, 0.45);

@@ -54,11 +54,12 @@
     }
 
     /*
-     * Lage der Fenster im Haus (Koordinaten der Zeichnung: 400 × 800).
-     * Spaltenmitten 74 / 158 / 242 / 326, Stockwerke beginnen bei 236, 323, 409, 495, 581.
+     * Das Haus ist ein Sprite (assets/sprites/house.webp, erzeugt von tools/cut_house.py).
+     * Die Scheiben im Sprite sind durchsichtig – ihre Lage (in Bildpixeln) steht hier:
      */
-    const COLS = [74, 158, 242, 326];
-    const FLOORS = [236, 323, 409, 495, 581];
+    const HOUSE = {"w": 474, "h": 876, "glass": [[199, 139, 279, 216], [87, 289, 139, 341], [256, 293, 287, 340], [342, 290, 392, 341], [192, 305, 223, 340], [88, 389, 141, 441], [192, 394, 222, 439], [255, 394, 286, 439], [342, 388, 392, 441], [88, 484, 141, 536], [192, 489, 222, 534], [255, 489, 286, 534], [342, 483, 392, 536], [88, 579, 141, 631], [342, 578, 392, 631], [192, 584, 222, 629], [255, 584, 286, 629], [88, 672, 140, 730], [190, 678, 222, 728], [256, 678, 287, 728], [341, 672, 392, 729], [89, 782, 134, 820], [347, 783, 391, 820]], "door": [202, 768, 278, 840], "lamps": [[163, 797], [317, 797]], "bulbs": [[36, 284], [56, 262], [72, 242], [104, 208], [133, 178], [165, 142], [195, 108], [221, 79], [258, 78], [289, 114], [315, 143], [343, 176], [369, 204], [396, 237], [417, 260], [442, 282]], "chimney": [378, 44]};
+
+    // Zahlen-Verteilung wie bei einem echten Adventskalender (5 Etagen à 4 Fenster)
     const GRID = [
         [17, 3, 11, 20],
         [8, 22, 1, 14],
@@ -66,27 +67,34 @@
         [21, 15, 2, 7],
         [4, 18, 10, 23]
     ];
-    const SHAPES = [
-        ['arch', 'rect', 'rect', 'arch'],
-        ['rect', 'arch', 'arch', 'rect'],
-        ['round', 'rect', 'rect', 'round'],
-        ['rect', 'arch', 'arch', 'rect'],
-        ['arch', 'rect', 'rect', 'arch']
-    ];
 
     function buildLayout() {
-        const list = [{ day: 24, shape: 'round', x: 156, y: 104, w: 88, h: 88, big: true }];
-        GRID.forEach(function (row, r) {
-            row.forEach(function (day, c) {
-                const shape = SHAPES[r][c];
-                const w = shape === 'round' ? 54 : 52;
-                const h = shape === 'round' ? 54 : 58;
-                list.push({ day: day, shape: shape, x: COLS[c] - w / 2, y: FLOORS[r] + (shape === 'round' ? 11 : 8), w: w, h: h });
-            });
+        const glass = HOUSE.glass.slice().sort(function (a, b) { return a[1] - b[1]; });
+        const round = glass.shift(); // oberstes = Rundfenster im Giebel
+        const rows = [];
+        glass.forEach(function (w) {
+            const cy = (w[1] + w[3]) / 2;
+            let row = rows.find(function (r) { return Math.abs(r.cy - cy) < 30; });
+            if (!row) { row = { cy: cy, items: [] }; rows.push(row); }
+            row.items.push(w);
         });
-        list.push({ day: 13, shape: 'arch', x: COLS[0] - 26, y: 680, w: 52, h: 54 });
-        list.push({ day: 6, shape: 'door', x: 168, y: 672, w: 64, h: 76 });
-        list.push({ day: 16, shape: 'arch', x: COLS[3] - 26, y: 680, w: 52, h: 54 });
+        rows.sort(function (a, b) { return a.cy - b.cy; });
+        rows.forEach(function (r) {
+            r.items.sort(function (a, b) { return a[0] - b[0]; });
+            // Fenster einer Etage auf gleiche Höhe bringen (Plakette verdeckt eine Bogenspitze)
+            const top = Math.min.apply(null, r.items.map(function (w) { return w[1]; }));
+            r.items.forEach(function (w) { if (w[2] - w[0] < 40) w[1] = Math.min(w[1], top + 3); });
+        });
+        const list = [{ day: 24, shape: 'round', box: round, big: true }];
+        for (let r = 0; r < 5; r++) {
+            rows[r].items.forEach(function (w, c) {
+                list.push({ day: GRID[r][c], shape: 'arch', box: w, narrow: c === 1 || c === 2 });
+            });
+        }
+        const ground = rows[5].items;
+        list.push({ day: 13, shape: 'arch', box: ground[0] });
+        list.push({ day: 6, shape: 'door', box: HOUSE.door });
+        list.push({ day: 16, shape: 'arch', box: ground[1] });
         return list;
     }
 
@@ -215,32 +223,81 @@
     const pct = function (v, total) { return (v / total * 100).toFixed(3) + '%'; };
     const buttons = {};
 
+    const rooms = {};
+
+    function place(el, box, pad) {
+        el.style.left = pct(box[0] - pad, HOUSE.w);
+        el.style.top = pct(box[1] - pad, HOUSE.h);
+        el.style.width = pct(box[2] - box[0] + pad * 2, HOUSE.w);
+        el.style.height = pct(box[3] - box[1] + pad * 2, HOUSE.h);
+    }
+
     function buildWindows() {
         const box = document.getElementById('windows');
+        const roomLayer = document.getElementById('rooms');
         LAYOUT.forEach(function (w) {
+            const letter = CONTENT[w.day] && CONTENT[w.day].letter;
+            const roomHTML = '<span class="elf"></span>' + (letter ? '<span class="win-letter" aria-hidden="true"></span>' : '');
+
+            // Raum hinter der durchsichtigen Scheibe (die Tür ist nicht durchsichtig → Raum im Knopf)
+            let room;
+            if (w.shape !== 'door') {
+                room = document.createElement('span');
+                room.className = 'win-room';
+                room.innerHTML = roomHTML;
+                place(room, w.box, 5);
+                room.style.setProperty('--d', -((w.day * 0.73) % 4).toFixed(2) + 's');
+                roomLayer.appendChild(room);
+            }
+
             const b = document.createElement('button');
             b.type = 'button';
-            b.className = 'win shape-' + w.shape + (w.big ? ' big' : '') + (CONTENT[w.day] ? (CONTENT[w.day].letter ? ' has-letter' : ' has-content') : '');
+            b.className = 'win shape-' + w.shape + (w.big ? ' big' : '') + (w.narrow ? ' narrow' : '') +
+                (CONTENT[w.day] ? (letter ? ' has-letter' : ' has-content') : '');
             b.dataset.day = w.day;
-            b.style.left = pct(w.x, 400);
-            b.style.top = pct(w.y, 800);
-            b.style.width = pct(w.w, 400);
-            b.style.height = pct(w.h, 800);
-            b.style.setProperty('--tilt', (((w.day * 37) % 7) - 3) * 0.45 + 'deg');
+            place(b, w.box, w.shape === 'door' ? 0 : 2);
+            const bw = w.box[2] - w.box[0];
+            const bh = w.box[3] - w.box[1];
+            b.style.setProperty('--num', (Math.min(bw * 0.62, bh * 0.5) / HOUSE.w * 100).toFixed(2) + 'cqw');
             b.style.setProperty('--d', -((w.day * 0.73) % 4).toFixed(2) + 's');
             b.innerHTML =
-                '<span class="win-room"><span class="elf"></span>' +
-                (CONTENT[w.day] && CONTENT[w.day].letter ? '<span class="win-letter" aria-hidden="true"></span>' : '') +
-                '</span>' +
-                '<span class="win-glass"></span>' +
+                (w.shape === 'door' ? '<span class="win-room">' + roomHTML + '</span>' : '') +
                 '<span class="shutter l"></span><span class="shutter r"></span>' +
                 '<span class="win-num">' + w.day + '</span>' +
-                '<span class="win-sill"></span>' +
                 '<span class="win-tag">heute</span>';
+            if (w.shape === 'door') room = b.querySelector('.win-room');
             b.addEventListener('click', function () { onTap(w.day); });
             box.appendChild(b);
             buttons[w.day] = b;
+            rooms[w.day] = room;
         });
+    }
+
+    /** Lichterkette am Dach, Laternen an der Tür und Rauch – leuchten über dem Sprite */
+    function buildLights() {
+        const layer = document.getElementById('houseLights');
+        HOUSE.bulbs.forEach(function (p, i) {
+            const s = document.createElement('span');
+            s.className = 'flare bulb-glow';
+            s.style.backgroundImage = 'url(assets/sprites/' + (i % 3 === 1 ? 'flare-star' : 'flare-star-warm') + '.webp)';
+            s.style.left = pct(p[0], HOUSE.w);
+            s.style.top = pct(p[1], HOUSE.h);
+            s.style.animationDelay = -((i * 0.53) % 2.4).toFixed(2) + 's';
+            layer.appendChild(s);
+        });
+        HOUSE.lamps.forEach(function (p) {
+            const s = document.createElement('span');
+            s.className = 'flare steady lamp-glow';
+            s.style.backgroundImage = 'url(assets/sprites/flare-warm-big.webp)';
+            s.style.left = pct(p[0], HOUSE.w);
+            s.style.top = pct(p[1], HOUSE.h);
+            layer.appendChild(s);
+        });
+        const smoke = document.querySelector('.house .smoke');
+        if (smoke) {
+            smoke.style.left = pct(HOUSE.chimney[0], HOUSE.w);
+            smoke.style.top = pct(HOUSE.chimney[1], HOUSE.h);
+        }
     }
 
     function label(day, state) {
@@ -264,6 +321,12 @@
             b.classList.toggle('is-today', s === 'today');
             b.classList.toggle('is-closed', s === 'closed');
             b.setAttribute('aria-label', label(day, s));
+            const room = rooms[day];
+            if (room && room.parentNode !== b) {
+                room.classList.toggle('is-open', s === 'open');
+                room.classList.toggle('is-today', s === 'today');
+                room.classList.toggle('is-closed', s === 'closed');
+            }
         });
         updateHeader();
     }
@@ -388,7 +451,8 @@
         '</g></svg>';
 
     function runElf(b, opts) {
-        const elf = b && b.querySelector('.elf');
+        const room = b && rooms[b.dataset.day];
+        const elf = room && room.querySelector('.elf');
         if (!elf || elf.classList.contains('run')) return;
         opts = opts || {};
         const back = opts.back !== undefined ? opts.back : Math.random() < 0.5;
@@ -418,7 +482,7 @@
                         // manchmal jagt eine zweite Elfe hinterher
                         if (Math.random() < 0.25) {
                             setTimeout(function () {
-                                const elf = b.querySelector('.elf');
+                                const elf = rooms[b.dataset.day] && rooms[b.dataset.day].querySelector('.elf');
                                 if (elf) elf.classList.remove('run');
                                 runElf(b, { back: back, dur: 0.9 });
                             }, 1300);
@@ -432,47 +496,10 @@
 
     /* ---------- Weihnachtsmann fliegt vorbei ---------- */
     function buildSleigh() {
-        const C = '#040817';
-        let deer = '';
-        let legsA = '';
-        let legsB = '';
-        [96, 146, 196, 246].forEach(function (x, i) {
-            const y = 34 - i * 1.5;
-            deer +=
-                '<ellipse cx="' + (x + 16) + '" cy="' + y + '" rx="14" ry="6.5"/>' +
-                '<path d="M' + (x + 26) + ' ' + (y - 3) + ' L' + (x + 33) + ' ' + (y - 13) + ' L' + (x + 37) + ' ' + (y - 11) + ' L' + (x + 31) + ' ' + (y + 1) + 'z"/>' +
-                '<ellipse cx="' + (x + 37) + '" cy="' + (y - 13) + '" rx="5.5" ry="3.2" transform="rotate(-12 ' + (x + 37) + ' ' + (y - 13) + ')"/>' +
-                '<path d="M' + (x + 1) + ' ' + (y - 3) + ' l-5 -3 l2 5z"/>' +
-                '<path d="M' + (x + 34) + ' ' + (y - 15) + ' l-3 -8 M' + (x + 32.5) + ' ' + (y - 19) + ' l-5 -1 M' + (x + 33.5) + ' ' + (y - 21) + ' l2 -4 M' + (x + 36) + ' ' + (y - 15) + ' l1 -8 M' + (x + 36.5) + ' ' + (y - 19.5) + ' l4 -2" stroke="' + C + '" stroke-width="1.4" stroke-linecap="round" fill="none"/>';
-            legsA +=
-                '<path d="M' + (x + 25) + ' ' + (y + 4) + ' l9 6 M' + (x + 22) + ' ' + (y + 5) + ' l6 8 M' + (x + 8) + ' ' + (y + 4) + ' l-10 5 M' + (x + 10) + ' ' + (y + 5) + ' l-7 8"/>';
-            legsB +=
-                '<path d="M' + (x + 25) + ' ' + (y + 4) + ' l2 7 l4 1 M' + (x + 22) + ' ' + (y + 5) + ' l1 8 M' + (x + 8) + ' ' + (y + 4) + ' l1 7 l-4 2 M' + (x + 10) + ' ' + (y + 5) + ' l3 8"/>';
-        });
-        const svg =
-            '<svg viewBox="0 0 300 64" aria-hidden="true">' +
-            '<g fill="' + C + '">' +
-            // Zügel
-            '<path d="M60 27 Q160 40 283 19" stroke="' + C + '" stroke-width="1" fill="none"/>' +
-            // Schlitten mit Kufe
-            '<path d="M10 42 Q6 24 20 22 L28 22 L32 31 L62 31 Q71 31 70 39 L66 47 L16 47 Q10 47 10 42Z"/>' +
-            '<path d="M3 55 L64 55 Q76 55 78 47" stroke="' + C + '" stroke-width="2.4" stroke-linecap="round" fill="none"/>' +
-            '<path d="M20 47 V55 M56 47 V55" stroke="' + C + '" stroke-width="2"/>' +
-            // Geschenkesack
-            '<circle cx="24" cy="19" r="9.5"/><path d="M21 10 l2 -5 l3 5z"/>' +
-            // Weihnachtsmann
-            '<path d="M36 31 Q35 19 45 19 Q54 20 53 31Z"/>' +
-            '<circle cx="46" cy="15" r="5.2"/>' +
-            '<path d="M41 13 Q46 6 55 4 Q53 9 51 12Z"/><circle cx="56" cy="4" r="2"/>' +
-            '<path d="M42 17 Q46 25 51 18Z"/>' +
-            '<path d="M50 23 L61 27" stroke="' + C + '" stroke-width="3" stroke-linecap="round"/>' +
-            deer +
-            '</g>' +
-            '<g class="legs-a" stroke="' + C + '" stroke-width="2.2" stroke-linecap="round" fill="none">' + legsA + '</g>' +
-            '<g class="legs-b" stroke="' + C + '" stroke-width="2.2" stroke-linecap="round" fill="none">' + legsB + '</g>' +
-            '<circle class="rudolph-nose" cx="' + (246 + 42.5) + '" cy="' + (34 - 4.5 - 13 + 1.2) + '" r="1.7" fill="#ff3b3b"/>' +
-            '</svg>';
-        document.getElementById('sleigh').innerHTML = svg;
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = 'assets/sprites/sleigh-1.webp';
+        document.getElementById('sleigh').appendChild(img);
     }
 
     function flySleigh() {
@@ -498,6 +525,9 @@
         el.style.setProperty('--r1', (rtl ? -3 : 3) + 'deg');
         el.style.setProperty('--fly', (Math.max(8, w / 75) + Math.random() * 3).toFixed(1) + 's');
         el.classList.toggle('rtl', rtl);
+        // jedes Mal eine andere Silhouette (5 Varianten im Sprite-Bogen)
+        const img = el.querySelector('img');
+        if (img) img.src = 'assets/sprites/sleigh-' + (1 + Math.floor(Math.random() * 5)) + '.webp';
         el.classList.add('fly');
         el.addEventListener('animationend', function done(e) {
             if (e.animationName !== 'sleighFly') return;
@@ -519,46 +549,6 @@
     }
 
     /* ---------- Deko ---------- */
-    function buildRoofLights() {
-        const g = document.getElementById('roofLights');
-        const ns = 'http://www.w3.org/2000/svg';
-        const colors = ['#f87171', '#fde047', '#4ade80', '#60a5fa', '#f472b6'];
-        let wire = '';
-        const pts = [];
-        // entlang beider Dachkanten, leicht unterhalb des Schnees
-        const segs = [[[14, 236], [200, 22]], [[200, 22], [386, 236]]];
-        segs.forEach(function (s, si) {
-            const n = 9;
-            for (let i = si === 0 ? 0 : 1; i <= n; i++) {
-                const t = i / n;
-                pts.push([s[0][0] + (s[1][0] - s[0][0]) * t, s[0][1] + (s[1][1] - s[0][1]) * t + 10]);
-            }
-        });
-        pts.forEach(function (p, i) {
-            if (i === 0) { wire += 'M' + p[0] + ' ' + p[1]; return; }
-            const q = pts[i - 1];
-            wire += ' Q' + ((p[0] + q[0]) / 2) + ' ' + ((p[1] + q[1]) / 2 + 9) + ' ' + p[0] + ' ' + p[1];
-        });
-        const path = document.createElementNS(ns, 'path');
-        path.setAttribute('d', wire);
-        path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', '#1f2937');
-        path.setAttribute('stroke-width', '1.5');
-        g.appendChild(path);
-        pts.forEach(function (p, i) {
-            const c = document.createElementNS(ns, 'ellipse');
-            c.setAttribute('cx', p[0]);
-            c.setAttribute('cy', p[1] + 4);
-            c.setAttribute('rx', 3.4);
-            c.setAttribute('ry', 4.6);
-            c.setAttribute('fill', colors[i % colors.length]);
-            c.setAttribute('class', 'bulb');
-            c.style.animationDelay = (i % 3) * 0.8 + 's';
-            c.style.filter = 'drop-shadow(0 0 4px ' + colors[i % colors.length] + ')';
-            g.appendChild(c);
-        });
-    }
-
     function buildSky() {
         const stars = document.getElementById('stars');
         for (let i = 0; i < 45; i++) {
@@ -590,7 +580,7 @@
     window.addEventListener('DOMContentLoaded', function () {
         if (DEBUG) showDebugBadge();
         buildSky();
-        buildRoofLights();
+        buildLights();
         buildWindows();
         updateStates();
         scheduleElves();
