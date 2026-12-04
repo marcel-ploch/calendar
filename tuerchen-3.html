@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Türchen 3 – Weihnachts-Kreuzworträtsel</title>
+    <meta name="description" content="Adventskalender Türchen 3: ein weihnachtliches Kreuzworträtsel." />
+    <meta name="theme-color" content="#0b1f17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Türchen 3" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="door.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="install.css" />
+    <!-- früh laden, damit „beforeinstallprompt“ nicht verpasst wird -->
+    <script src="install.js"></script>
+</head>
+
+<body>
+    <!-- Schneefall -->
+    <div id="snowContainer" aria-hidden="true"></div>
+
+    <!-- Adventskalender: Türchen 3 öffnen -->
+    <div id="doorOverlay" class="door-overlay">
+        <h2 class="door-intro-title">Adventskalender</h2>
+        <div class="advent-board">
+            <div class="advent-board-head">DEZEMBER</div>
+            <div id="doorFrame" class="door-frame">
+                <div class="door-inside" aria-hidden="true">
+                    <!-- Kreuzworträtsel-Symbol -->
+                    <svg class="door-inside-icon" viewBox="0 0 100 100" role="img" aria-label="Kreuzworträtsel">
+                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#fcf9f2" stroke="#b45309" stroke-width="3" />
+                        <g font-family="Georgia, 'Times New Roman', serif" font-weight="800" font-size="12" text-anchor="middle" fill="#14532d">
+                            <!-- waagerecht: S T E R N -->
+                            <rect x="5.5" y="47" width="16" height="16" rx="3" fill="#fff" stroke="#94a3b8" />
+                            <rect x="23.5" y="47" width="16" height="16" rx="3" fill="#fff" stroke="#94a3b8" />
+                            <rect x="41.5" y="47" width="16" height="16" rx="3" fill="#fff" stroke="#94a3b8" />
+                            <rect x="59.5" y="47" width="16" height="16" rx="3" fill="#fde68a" stroke="#d97706" />
+                            <rect x="77.5" y="47" width="16" height="16" rx="3" fill="#fff" stroke="#94a3b8" />
+                            <!-- senkrecht: H E R Z -->
+                            <rect x="59.5" y="11" width="16" height="16" rx="3" fill="#fff" stroke="#94a3b8" />
+                            <rect x="59.5" y="29" width="16" height="16" rx="3" fill="#fff" stroke="#94a3b8" />
+                            <rect x="59.5" y="65" width="16" height="16" rx="3" fill="#fff" stroke="#94a3b8" />
+                            <text x="13.5" y="59.5">S</text>
+                            <text x="31.5" y="59.5">T</text>
+                            <text x="67.5" y="59.5" fill="#92400e">R</text>
+                            <text x="85.5" y="59.5">N</text>
+                            <text x="67.5" y="23.5">H</text>
+                            <text x="67.5" y="41.5">E</text>
+                            <text x="49.5" y="59.5" fill="#b91c1c">?</text>
+                            <text x="67.5" y="77.5" fill="#b91c1c">?</text>
+                            <text x="6.8" y="51.6" font-size="4.2" text-anchor="start" fill="#64748b" font-family="system-ui, sans-serif">1</text>
+                            <text x="60.8" y="15.6" font-size="4.2" text-anchor="start" fill="#64748b" font-family="system-ui, sans-serif">2</text>
+                        </g>
+                        <!-- Bleistift -->
+                        <g transform="translate(16 88) rotate(-22)">
+                            <rect x="0" y="0" width="30" height="8" rx="1.5" fill="#b91c1c" />
+                            <rect x="26" y="0" width="5" height="8" fill="#fde68a" />
+                            <polygon points="-7,4 0,0 0,8" fill="#f5d0a9" />
+                            <polygon points="-7,4 -4.5,2.6 -4.5,5.4" fill="#1f2937" />
+                        </g>
+                    </svg>
+                    <div class="door-inside-text">Ein Weihnachtsrätsel!</div>
+                </div>
+                <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 3 öffnen">
+                    <span class="door-face">
+                        <span class="door-number">3</span>
+                        <span class="door-star" aria-hidden="true">⭐</span>
+                        <span class="door-knob" aria-hidden="true"></span>
+                        <span class="door-padlock" aria-hidden="true">🔒</span>
+                    </span>
+                    <span class="door-back" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+        <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+        <div id="doorLock" class="door-lock" role="status" aria-live="polite">
+            <strong>🔒 Noch ein bisschen Geduld!</strong>
+            <span>Dieses Türchen darf erst am <b>3. Dezember</b> geöffnet werden.</span>
+            <span id="doorCountdown" class="door-countdown"></span>
+        </div>
+
+        <!-- App-Installation -->
+        <div id="installCard" class="install-card" hidden>
+            <img src="icons/icon-192.png" alt="" class="install-icon" width="52" height="52" />
+            <div class="install-text">
+                <strong>Adventskalender als App</strong>
+                <span>Leg dir Türchen 3 auf den Home-Bildschirm.</span>
+            </div>
+            <button id="installBtn" type="button" class="install-btn">Installieren</button>
+            <button id="installClose" type="button" class="install-close" aria-label="Später">✕</button>
+        </div>
+    </div>
+
+    <!-- Anleitung für iPhone/iPad -->
+    <div id="iosGuide" class="ios-guide" role="dialog" aria-modal="true" aria-labelledby="iosGuideTitle">
+        <div class="ios-sheet">
+            <img src="icons/icon-192.png" alt="" class="ios-icon" width="72" height="72" />
+            <h2 id="iosGuideTitle">Türchen 3 auf den Home-Bildschirm</h2>
+            <ol>
+                <li>
+                    Tippe unten in Safari auf <b>Teilen</b>
+                    <svg class="share-glyph" viewBox="0 0 24 24" aria-label="Teilen-Symbol">
+                        <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </li>
+                <li>Wähle <b>„Zum Home-Bildschirm“</b> <span class="add-glyph" aria-hidden="true">＋</span></li>
+                <li>Tippe oben rechts auf <b>„Hinzufügen“</b></li>
+            </ol>
+            <p class="ios-note">Danach findest du den Adventskalender mit dem Türchen-Symbol auf deinem Home-Bildschirm. 🎄</p>
+            <button type="button" class="modal-btn" data-close>Alles klar</button>
+        </div>
+    </div>
+
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+    <a href="./" class="home-link" aria-label="Zurück zum Elfenhaus">🏠</a>
+
+    <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik ausschalten" aria-pressed="true">🔊</button>
+
+    <div class="app">
+        <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+        <header class="top">
+            <svg id="lights" class="lights" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <h1 class="title">Türchen 3<small>Weihnachts-Kreuzworträtsel</small></h1>
+            <div id="baubles" class="baubles" role="img" aria-label="0 von 10 Wörtern gelöst"></div>
+        </header>
+
+        <main class="board">
+            <span class="board-bow" aria-hidden="true">🎀</span>
+            <div id="grid" class="grid" role="group" aria-label="Kreuzworträtsel"></div>
+        </main>
+
+        <section class="dock" aria-label="Frage und Tastatur">
+            <div class="clue-card">
+                <button id="prevBtn" type="button" class="nav-btn" aria-label="Vorherige Frage">‹</button>
+                <div class="clue-body">
+                    <div class="clue-meta">
+                        <span id="clueTag" class="clue-tag">1 waagerecht</span>
+                        <span id="specialTag" class="clue-tag special hidden">★ Sonderwort</span>
+                    </div>
+                    <p id="clueText" class="clue-text" aria-live="polite">…</p>
+                    <div id="hintText" class="hint-text hidden"></div>
+                    <button id="hintBtn" type="button" class="hint-btn">💡 Tipp</button>
+                </div>
+                <button id="nextBtn" type="button" class="nav-btn" aria-label="Nächste Frage">›</button>
+            </div>
+            <div id="keyboard" class="keyboard" aria-label="Tastatur"></div>
+        </section>
+
+        <section class="extras">
+            <details class="all-clues">
+                <summary>📜 Alle Fragen</summary>
+                <ul id="clueList" class="clue-list"></ul>
+            </details>
+            <button id="installMenuBtn" type="button" class="install-menu-btn" hidden>📲 Als App auf den Home-Bildschirm</button>
+            <button id="resetBtn" type="button" class="reset-btn">↺ Rätsel neu starten</button>
+        </section>
+    </div>
+
+    <!-- Gewinn-Fenster -->
+    <div id="winModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+        <div class="modal-card">
+            <div class="modal-emoji">🎄✨❤️</div>
+            <h2 id="winTitle" class="modal-title">Wunderbar gelöst!</h2>
+            <p class="modal-text">Alle 10 Wörter sind gefunden – und die goldenen Sonderwörter verraten das Wichtigste:</p>
+            <div class="modal-words"><span>SELINA</span><span>LIEBE</span><span>MARCEL</span></div>
+            <button id="replayWinBtn" type="button" class="modal-btn secondary">🎺 Nochmal feiern</button>
+            <button id="closeWinBtn" type="button" class="modal-btn">Rätsel ansehen</button>
+        </div>
+    </div>
+
+    <script src="effects.js"></script>
+    <script src="puzzle.js"></script>
+</body>
+
+</html>

@@ -1,8 +1,8 @@
 {
   "id": "./?app=tuerchen-3",
-  "name": "Adventskalender – Türchen 3",
-  "short_name": "Türchen 3",
-  "description": "Adventskalender Türchen 3: ein weihnachtliches Kreuzworträtsel.",
+  "name": "Adventskalender – Das Elfenhaus",
+  "short_name": "Advent",
+  "description": "Ein Adventskalender als kleines Elfenhaus mit 24 Fensterchen.",
   "lang": "de",
   "dir": "ltr",
   "start_url": "./",

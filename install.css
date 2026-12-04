@@ -1,0 +1,222 @@
+/* =========================================================
+   App-Installation: Karte, Menü-Knopf, iPhone-Anleitung
+   (gemeinsam für Elfenhaus und Türchen-Seiten)
+   ========================================================= */
+.install-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 360px);
+    padding: 10px 34px 10px 10px;
+    border-radius: 18px;
+    background: rgba(252, 249, 242, 0.97);
+    border: 2px solid var(--gold);
+    color: var(--ink);
+    box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.7);
+    animation: installIn 0.6s cubic-bezier(.2, 1.4, .4, 1) 0.8s both;
+}
+
+.install-card[hidden],
+.install-menu-btn[hidden] {
+    display: none;
+}
+
+@keyframes installIn {
+    0% {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.install-icon {
+    flex: 0 0 52px;
+    border-radius: 12px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.install-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #475569;
+}
+
+.install-text strong {
+    font-size: 14px;
+    color: #052e16;
+}
+
+.install-btn {
+    flex: 0 0 auto;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 12px;
+    background: var(--pine-500);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.install-btn:active {
+    transform: scale(0.96);
+}
+
+.install-close {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.install-menu-btn {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 2px solid var(--gold);
+    background: var(--gold-pale);
+    color: #78350f;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+/* iOS-Anleitung als Bottom-Sheet */
+.ios-guide {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.ios-guide.open {
+    display: flex;
+}
+
+.ios-sheet {
+    width: 100%;
+    max-width: 440px;
+    padding: 22px 20px calc(18px + env(safe-area-inset-bottom, 0px)) 20px;
+    border-radius: 24px 24px 0 0;
+    background: var(--cream);
+    color: var(--ink);
+    border-top: 3px solid var(--gold);
+    text-align: center;
+    animation: sheetUp 0.35s ease-out;
+}
+
+@keyframes sheetUp {
+    0% {
+        transform: translateY(100%);
+    }
+
+    100% {
+        transform: translateY(0);
+    }
+}
+
+.ios-icon {
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.ios-sheet h2 {
+    margin: 10px 0 12px 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 20px;
+    color: #052e16;
+}
+
+.ios-sheet ol {
+    margin: 0 0 12px 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+    text-align: left;
+}
+
+.ios-sheet li {
+    counter-increment: step;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid var(--cream-dark);
+    font-size: 15px;
+}
+
+.ios-sheet li::before {
+    content: counter(step);
+    flex: 0 0 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--berry);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.share-glyph {
+    width: 22px;
+    height: 22px;
+    color: #007aff;
+}
+
+.add-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid #1f2937;
+    border-radius: 5px;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.ios-note {
+    margin: 0 0 14px 0;
+    font-size: 13px;
+    color: #475569;
+}
+
+.ios-sheet .modal-btn {
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 12px;
+    background: #15803d;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+}

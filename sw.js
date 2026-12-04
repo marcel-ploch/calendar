@@ -1,9 +1,13 @@
-// Service Worker: Offline-Cache für das Türchen-3-Rätsel
+// Service Worker: Offline-Cache für Elfenhaus und Türchen
 // Strategie: erst Netz (Updates kommen sofort an), bei fehlendem Netz der Cache.
-const CACHE = 'tuerchen3-v3';
+const CACHE = 'elfenhaus-v4';
 const ASSETS = [
   './',
   './index.html',
+  './house.css',
+  './house.js',
+  './tuerchen-3.html',
+  './install.css',
   './styles.css',
   './door.css',
   './install.js',
@@ -40,11 +44,14 @@ self.addEventListener('fetch', (event) => {
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
-          const key = req.mode === 'navigate' ? './index.html' : req;
-          caches.open(CACHE).then((cache) => cache.put(key, copy));
+          caches.open(CACHE).then((cache) => cache.put(req, copy));
         }
         return res;
       })
-      .catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: true }))
+      .catch(() =>
+        caches.match(req, { ignoreSearch: true }).then((hit) =>
+          hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)
+        )
+      )
   );
 });
