@@ -1,6 +1,6 @@
 // Service Worker: Offline-Cache für Elfenhaus und Türchen
 // Strategie: erst Netz (Updates kommen sofort an), bei fehlendem Netz der Cache.
-const CACHE = 'elfenhaus-v17';
+const CACHE = 'elfenhaus-202612041817';
 const ASSETS = [
   './',
   './index.html',
@@ -45,8 +45,13 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
+  // immer beim Server nachfragen (kein veralteter Browser-Cache), offline greift der Cache unten
+  const fresh = req.mode === 'navigate'
+    ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : fetch(req, { cache: 'no-cache' });
+
   event.respondWith(
-    fetch(req)
+    fresh
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
