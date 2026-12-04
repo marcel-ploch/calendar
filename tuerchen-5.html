@@ -14,13 +14,13 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="door.css?v=202612041818" />
-    <link rel="stylesheet" href="lights.css?v=202612041818" />
-    <link rel="stylesheet" href="styles.css?v=202612041818" />
-    <link rel="stylesheet" href="truck.css?v=202612041818" />
+    <link rel="stylesheet" href="door.css?v=202612041820" />
+    <link rel="stylesheet" href="lights.css?v=202612041820" />
+    <link rel="stylesheet" href="styles.css?v=202612041820" />
+    <link rel="stylesheet" href="truck.css?v=202612041820" />
 </head>
 
-<body data-door="5">
+<body data-door="5" data-selfcheck="#board .truck">
     <div id="snowContainer" aria-hidden="true"></div>
 
     <!-- Adventskalender: Türchen 5 öffnen -->
@@ -131,9 +131,34 @@
         </div>
     </div>
 
-    <script src="music.js?v=202612041818"></script>
-    <script src="effects.js?v=202612041818"></script>
-    <script src="truck.js?v=202612041818"></script>
+    <script src="music.js?v=202612041820"></script>
+    <script src="effects.js?v=202612041820"></script>
+    <script src="truck.js?v=202612041820"></script>
+    <script>
+        /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
+           altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und
+           Speicher leeren und neu laden. */
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var sel = document.body.getAttribute('data-selfcheck');
+                if (!sel || document.querySelector(sel)) return;
+                var key = 'selbstheilung_' + location.pathname;
+                try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+                var jobs = [];
+                if ('serviceWorker' in navigator) {
+                    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+                    }));
+                }
+                if (window.caches) {
+                    jobs.push(caches.keys().then(function (ks) {
+                        return Promise.all(ks.filter(function (k) { return k !== 'elfenhaus-meta'; }).map(function (k) { return caches.delete(k); }));
+                    }));
+                }
+                Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+            }, 2500);
+        });
+    </script>
 </body>
 
 </html>

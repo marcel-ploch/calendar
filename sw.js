@@ -1,26 +1,26 @@
 // Service Worker: Offline-Cache für Elfenhaus und Türchen
 // Strategie: erst Netz (Updates kommen sofort an), bei fehlendem Netz der Cache.
-const CACHE = 'elfenhaus-202612041818';
+const CACHE = 'elfenhaus-202612041820';
 const ASSETS = [
   './',
   './index.html',
-  './house.css',
-  './house.js',
-  './reminder.js',
+  './house.css?v=202612041820',
+  './house.js?v=202612041820',
+  './reminder.js?v=202612041820',
   './erinnerung.ics',
   './fonts/caveat-latin.woff2',
   './tuerchen-3.html',
   './tuerchen-5.html',
-  './truck.css',
-  './truck.js',
-  './install.css',
-  './lights.css',
-  './styles.css',
-  './door.css',
-  './install.js',
-  './effects.js',
-  './music.js',
-  './puzzle.js',
+  './truck.css?v=202612041820',
+  './truck.js?v=202612041820',
+  './install.css?v=202612041820',
+  './lights.css?v=202612041820',
+  './styles.css?v=202612041820',
+  './door.css?v=202612041820',
+  './install.js?v=202612041820',
+  './effects.js?v=202612041820',
+  './music.js?v=202612041820',
+  './puzzle.js?v=202612041820',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -62,9 +62,15 @@ self.addEventListener('fetch', (event) => {
         return res;
       })
       .catch(() =>
-        caches.match(req, { ignoreSearch: true }).then((hit) =>
-          hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)
-        )
+        // offline: nur exakt passende Version liefern (sonst passt altes JS nicht zum neuen HTML);
+        // Seiten selbst dürfen ohne Query-Parameter gefunden werden
+        caches.match(req).then((hit) => {
+          if (hit) return hit;
+          if (req.mode === 'navigate') {
+            return caches.match(req, { ignoreSearch: true }).then((page) => page || caches.match('./index.html'));
+          }
+          return undefined;
+        })
       )
   );
 });

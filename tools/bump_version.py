@@ -30,6 +30,8 @@ sw = os.path.join(ROOT, 'sw.js')
 with open(sw, encoding='utf-8') as f:
     s = f.read()
 s = re.sub(r"const CACHE = 'elfenhaus-[^']*';", "const CACHE = 'elfenhaus-" + version + "';", s)
+# auch die vorab gespeicherten CSS/JS-Dateien mit Version ablegen (passend zum HTML)
+s = re.sub(r"'(\./[^'?]+\.(?:css|js))(?:\?v=[0-9]+)?'", lambda m: "'" + m.group(1) + "?v=" + version + "'", s)
 with open(sw, 'w', encoding='utf-8') as f:
     f.write(s)
 print('Version', version)
