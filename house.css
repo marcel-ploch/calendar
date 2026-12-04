@@ -33,8 +33,8 @@ body {
     margin: 0;
     min-height: 100%;
     overflow-x: clip;
-    background: linear-gradient(180deg, #000208 0%, #030714 30%, #07102a 62%, #0d1b3d 100%) fixed;
-    background-color: #030714;
+    /* Verlauf sitzt in .sky (fest) – „background-attachment: fixed“ ignorieren Handys */
+    background: #030714;
     color: var(--cream);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -42,9 +42,16 @@ body {
 /* ---------- Himmel ---------- */
 .sky {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh; /* volle Höhe auch wenn die Adressleiste ein-/ausfährt */
     pointer-events: none;
     z-index: 0;
+    overflow: hidden;
+    background: linear-gradient(180deg, #000208 0%, #030714 30%, #07102a 62%, #0d1b3d 100%);
+    transform: translateZ(0); /* eigene Ebene: bleibt beim Scrollen ruhig stehen */
 }
 
 .moon {
@@ -1723,19 +1730,29 @@ body {
     width: 6%;
 }
 
-/* Schlitten-Silhouette aus dem Sprite-Bogen */
-.sleigh img {
-    display: block;
+/* Schlitten-Silhouette: 4 Galopp-Bilder als Filmstreifen */
+.sleigh-run {
     width: 100%;
-    height: auto;
+    aspect-ratio: 318 / 104;
+    background: url(assets/sprites/sleigh-run.webp) 0 0 / 400% 100% no-repeat;
     filter: brightness(0.16) drop-shadow(0 0 1.5px rgba(190, 225, 255, 0.55));
 }
 
-.sleigh.fly img {
-    animation: sleighBob 1.6s ease-in-out infinite;
+.sleigh.fly .sleigh-run {
+    animation: sleighGallop 0.48s steps(4) infinite, sleighBob 1.6s ease-in-out infinite;
 }
 
-.sleigh.rtl img {
+@keyframes sleighGallop {
+    from {
+        background-position: 0 0;
+    }
+
+    to {
+        background-position: 133.333% 0;
+    }
+}
+
+.sleigh.rtl .sleigh-run {
     scale: -1 1;
 }
 

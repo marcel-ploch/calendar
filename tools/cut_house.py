@@ -189,3 +189,15 @@ for name, spec in DECO.items():
 
 total = sum(os.path.getsize(os.path.join(OUT, n)) for n in os.listdir(OUT))
 print('Sprites gesamt: %d Dateien, %.0f KB' % (len(os.listdir(OUT)), total / 1024))
+
+# ---------------------------------------------------------------- Lauf-Animation der Rentiere
+# Silhouetten 2–5 sind ein Galopp-Zyklus (Hufe in 4 Stellungen) → Filmstreifen, unten links bündig
+frames = [Image.open(os.path.join(OUT, 'sleigh-%d.webp' % i)).convert('RGBA') for i in (2, 3, 4, 5)]
+frames = [f.crop(f.getbbox()) for f in frames]
+FW = max(f.size[0] for f in frames)
+FH = max(f.size[1] for f in frames)
+strip = Image.new('RGBA', (FW * 4, FH), (0, 0, 0, 0))
+for i, f in enumerate(frames):
+    strip.alpha_composite(f, (i * FW, FH - f.size[1]))
+strip.save(os.path.join(OUT, 'sleigh-run.webp'), 'WEBP', quality=88, method=6)
+print('Filmstreifen', FW, 'x', FH, '× 4')

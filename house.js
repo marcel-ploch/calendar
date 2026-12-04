@@ -496,10 +496,10 @@
 
     /* ---------- Weihnachtsmann fliegt vorbei ---------- */
     function buildSleigh() {
-        const img = document.createElement('img');
-        img.alt = '';
-        img.src = 'assets/sprites/sleigh-1.webp';
-        document.getElementById('sleigh').appendChild(img);
+        // Filmstreifen mit 4 Galopp-Bildern (Hufe in verschiedenen Stellungen), siehe tools/cut_house.py
+        const run = document.createElement('div');
+        run.className = 'sleigh-run';
+        document.getElementById('sleigh').appendChild(run);
     }
 
     function flySleigh() {
@@ -525,9 +525,6 @@
         el.style.setProperty('--r1', (rtl ? -3 : 3) + 'deg');
         el.style.setProperty('--fly', (Math.max(8, w / 75) + Math.random() * 3).toFixed(1) + 's');
         el.classList.toggle('rtl', rtl);
-        // jedes Mal eine andere Silhouette (5 Varianten im Sprite-Bogen)
-        const img = el.querySelector('img');
-        if (img) img.src = 'assets/sprites/sleigh-' + (1 + Math.floor(Math.random() * 5)) + '.webp';
         el.classList.add('fly');
         el.addEventListener('animationend', function done(e) {
             if (e.animationName !== 'sleighFly') return;
