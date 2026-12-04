@@ -572,9 +572,26 @@
     const DOOR = parseInt((document.body && document.body.dataset.door) || document.documentElement.dataset.door || '3', 10) || 3;
     const UNLOCK_AT = new Date(2026, 11, DOOR, 0, 0, 0); // DOOR. Dezember 2026, 0:00 Uhr Ortszeit
     // Zum Testen (nur lokal): ?heute=5 simuliert den 5. Dezember
-    const TEST_DAY = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? parseInt(new URLSearchParams(location.search).get('heute') || '', 10) : NaN;
+    // ?debug=true hebt die Sperre auf (auch online); zusammen mit ?heute=N lässt sich ein Tag simulieren
+    const PARAMS = new URLSearchParams(location.search);
+    const DEBUG = PARAMS.get('debug') === 'true';
+    const TEST_DAY = (DEBUG || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? parseInt(PARAMS.get('heute') || '', 10) : NaN;
     const nowMs = function () { return isNaN(TEST_DAY) ? Date.now() : new Date(2026, 11, TEST_DAY, 12, 0, 0).getTime(); };
-    const isDoorLocked = function () { return nowMs() < UNLOCK_AT.getTime(); };
+    const isDoorLocked = function () {
+        if (DEBUG && isNaN(TEST_DAY)) return false;
+        return nowMs() < UNLOCK_AT.getTime();
+    };
+
+    /** Kleines Abzeichen, damit man sieht, dass der Debug-Modus aktiv ist. */
+    function showDebugBadge() {
+        const b = document.createElement('div');
+        b.textContent = '🛠 DEBUG';
+        b.setAttribute('aria-hidden', 'true');
+        b.style.cssText = 'position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:200;' +
+            'padding:3px 10px;border-radius:999px;background:#7c2d12;color:#fff;font:700 11px system-ui,sans-serif;letter-spacing:.06em;opacity:.85;pointer-events:none';
+        document.body.appendChild(b);
+    }
+
 
     /** Dumpfes Klopfen/Klappern, wenn das verschlossene Türchen angetippt wird. */
     function playKnock() {
@@ -610,6 +627,11 @@
     }
 
     window.addEventListener('DOMContentLoaded', function () {
+        if (DEBUG) {
+            showDebugBadge();
+            // Debug-Modus beim Zurückgehen ins Elfenhaus beibehalten
+            document.querySelectorAll('a.home-link').forEach(function (a) { a.href = './' + location.search; });
+        }
         const overlay = document.getElementById('doorOverlay');
         const frame = document.getElementById('doorFrame');
         const leaf = document.getElementById('doorLeaf');

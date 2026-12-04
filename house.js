@@ -93,11 +93,30 @@
     const LAYOUT = buildLayout();
 
     /* ---------- Datum ---------- */
+    // ?debug=true: alle Fenster lassen sich öffnen (auch online), ?heute=N simuliert zusätzlich einen Tag
+    const PARAMS = new URLSearchParams(location.search);
+    const DEBUG = PARAMS.get('debug') === 'true';
+
+    /** Debug-Parameter an Links zu den Türchen weitergeben */
+    function withParams(url) {
+        return DEBUG ? url + location.search : url;
+    }
+
+    /** Kleines Abzeichen, damit man sieht, dass der Debug-Modus aktiv ist. */
+    function showDebugBadge() {
+        const b = document.createElement('div');
+        b.textContent = '🛠 DEBUG';
+        b.setAttribute('aria-hidden', 'true');
+        b.style.cssText = 'position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:200;' +
+            'padding:3px 10px;border-radius:999px;background:#7c2d12;color:#fff;font:700 11px system-ui,sans-serif;letter-spacing:.06em;opacity:.85;pointer-events:none';
+        document.body.appendChild(b);
+    }
+
     function now() {
         // Zum Testen (nur lokal): ?heute=12 simuliert den 12. Dezember
         const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
         const p = new URLSearchParams(location.search).get('heute');
-        if (local && p) return new Date(YEAR, 11, parseInt(p, 10), 12, 0, 0);
+        if ((local || DEBUG) && p) return new Date(YEAR, 11, parseInt(p, 10), 12, 0, 0);
         return new Date();
     }
 
@@ -274,6 +293,15 @@
         const b = buttons[day];
         const s = stateOf(day, today);
 
+        if (s === 'closed' && DEBUG) {
+            // Debug: Inhalt trotz Sperre zeigen
+            if (CONTENT[day] && CONTENT[day].url) { location.href = withParams(CONTENT[day].url); return; }
+            if (CONTENT[day] && CONTENT[day].poem) { showLetter(day); return; }
+            if (CONTENT[day] && CONTENT[day].letter) { toast(letterText(day)); return; }
+            toast('🛠 Debug: Fenster ' + day + ' hat noch keinen Inhalt.');
+            return;
+        }
+
         if (s === 'closed') {
             playKnock();
             b.classList.remove('rattle');
@@ -294,7 +322,7 @@
             sparkle(b);
             setTimeout(function () { runElf(b); }, 1500);
             if (CONTENT[day] && CONTENT[day].url) {
-                setTimeout(function () { location.href = CONTENT[day].url; }, 2200);
+                setTimeout(function () { location.href = withParams(CONTENT[day].url); }, 2200);
             } else if (CONTENT[day] && CONTENT[day].poem) {
                 setTimeout(function () { showLetter(day); }, 1700);
             } else if (CONTENT[day] && CONTENT[day].letter) {
@@ -306,7 +334,7 @@
         }
 
         if (CONTENT[day] && CONTENT[day].url) {
-            location.href = CONTENT[day].url;
+            location.href = withParams(CONTENT[day].url);
             return;
         }
         if (CONTENT[day] && CONTENT[day].poem) {
@@ -565,6 +593,7 @@
     document.documentElement.style.setProperty('--elf', 'url("data:image/svg+xml,' + encodeURIComponent(ELF_SVG) + '")');
 
     window.addEventListener('DOMContentLoaded', function () {
+        if (DEBUG) showDebugBadge();
         buildSky();
         buildRoofLights();
         buildWindows();
