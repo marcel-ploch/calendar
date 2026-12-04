@@ -406,6 +406,94 @@
         })();
     }
 
+    /* ---------- Weihnachtsmann fliegt vorbei ---------- */
+    function buildSleigh() {
+        const C = '#040817';
+        let deer = '';
+        let legsA = '';
+        let legsB = '';
+        [96, 146, 196, 246].forEach(function (x, i) {
+            const y = 34 - i * 1.5;
+            deer +=
+                '<ellipse cx="' + (x + 16) + '" cy="' + y + '" rx="14" ry="6.5"/>' +
+                '<path d="M' + (x + 26) + ' ' + (y - 3) + ' L' + (x + 33) + ' ' + (y - 13) + ' L' + (x + 37) + ' ' + (y - 11) + ' L' + (x + 31) + ' ' + (y + 1) + 'z"/>' +
+                '<ellipse cx="' + (x + 37) + '" cy="' + (y - 13) + '" rx="5.5" ry="3.2" transform="rotate(-12 ' + (x + 37) + ' ' + (y - 13) + ')"/>' +
+                '<path d="M' + (x + 1) + ' ' + (y - 3) + ' l-5 -3 l2 5z"/>' +
+                '<path d="M' + (x + 34) + ' ' + (y - 15) + ' l-3 -8 M' + (x + 32.5) + ' ' + (y - 19) + ' l-5 -1 M' + (x + 33.5) + ' ' + (y - 21) + ' l2 -4 M' + (x + 36) + ' ' + (y - 15) + ' l1 -8 M' + (x + 36.5) + ' ' + (y - 19.5) + ' l4 -2" stroke="' + C + '" stroke-width="1.4" stroke-linecap="round" fill="none"/>';
+            legsA +=
+                '<path d="M' + (x + 25) + ' ' + (y + 4) + ' l9 6 M' + (x + 22) + ' ' + (y + 5) + ' l6 8 M' + (x + 8) + ' ' + (y + 4) + ' l-10 5 M' + (x + 10) + ' ' + (y + 5) + ' l-7 8"/>';
+            legsB +=
+                '<path d="M' + (x + 25) + ' ' + (y + 4) + ' l2 7 l4 1 M' + (x + 22) + ' ' + (y + 5) + ' l1 8 M' + (x + 8) + ' ' + (y + 4) + ' l1 7 l-4 2 M' + (x + 10) + ' ' + (y + 5) + ' l3 8"/>';
+        });
+        const svg =
+            '<svg viewBox="0 0 300 64" aria-hidden="true">' +
+            '<g fill="' + C + '">' +
+            // Zügel
+            '<path d="M60 27 Q160 40 283 19" stroke="' + C + '" stroke-width="1" fill="none"/>' +
+            // Schlitten mit Kufe
+            '<path d="M10 42 Q6 24 20 22 L28 22 L32 31 L62 31 Q71 31 70 39 L66 47 L16 47 Q10 47 10 42Z"/>' +
+            '<path d="M3 55 L64 55 Q76 55 78 47" stroke="' + C + '" stroke-width="2.4" stroke-linecap="round" fill="none"/>' +
+            '<path d="M20 47 V55 M56 47 V55" stroke="' + C + '" stroke-width="2"/>' +
+            // Geschenkesack
+            '<circle cx="24" cy="19" r="9.5"/><path d="M21 10 l2 -5 l3 5z"/>' +
+            // Weihnachtsmann
+            '<path d="M36 31 Q35 19 45 19 Q54 20 53 31Z"/>' +
+            '<circle cx="46" cy="15" r="5.2"/>' +
+            '<path d="M41 13 Q46 6 55 4 Q53 9 51 12Z"/><circle cx="56" cy="4" r="2"/>' +
+            '<path d="M42 17 Q46 25 51 18Z"/>' +
+            '<path d="M50 23 L61 27" stroke="' + C + '" stroke-width="3" stroke-linecap="round"/>' +
+            deer +
+            '</g>' +
+            '<g class="legs-a" stroke="' + C + '" stroke-width="2.2" stroke-linecap="round" fill="none">' + legsA + '</g>' +
+            '<g class="legs-b" stroke="' + C + '" stroke-width="2.2" stroke-linecap="round" fill="none">' + legsB + '</g>' +
+            '<circle class="rudolph-nose" cx="' + (246 + 42.5) + '" cy="' + (34 - 4.5 - 13 + 1.2) + '" r="1.7" fill="#ff3b3b"/>' +
+            '</svg>';
+        document.getElementById('sleigh').innerHTML = svg;
+    }
+
+    function flySleigh() {
+        const el = document.getElementById('sleigh');
+        if (!el || el.classList.contains('fly')) return;
+        const w = window.innerWidth;
+        const sw = el.getBoundingClientRect().width || 260;
+        const rtl = Math.random() < 0.5;
+        // auf Höhe des Dachs fliegen, damit das Haus den Schlitten verdeckt
+        const hr = document.getElementById('house').getBoundingClientRect();
+        const sh = el.getBoundingClientRect().height || 50;
+        const lo = Math.max(hr.top - sh * 0.3, 0);
+        const hi = Math.max(hr.top + hr.height * 0.26, lo + 40);
+        const y0 = lo + Math.random() * (hi - lo);
+        const y1 = lo + Math.random() * (hi - lo);
+        const ym = Math.max(Math.min(y0, y1) - 15 - Math.random() * 25, lo - 30);
+        el.style.setProperty('--x0', (rtl ? w + 20 : -sw - 20) + 'px');
+        el.style.setProperty('--x1', (rtl ? -sw - 20 : w + 20) + 'px');
+        el.style.setProperty('--y0', y0 + 'px');
+        el.style.setProperty('--y1', y1 + 'px');
+        el.style.setProperty('--ym', ym + 'px');
+        el.style.setProperty('--r0', (rtl ? 4 : -4) + 'deg');
+        el.style.setProperty('--r1', (rtl ? -3 : 3) + 'deg');
+        el.style.setProperty('--fly', (Math.max(8, w / 75) + Math.random() * 3).toFixed(1) + 's');
+        el.classList.toggle('rtl', rtl);
+        el.classList.add('fly');
+        el.addEventListener('animationend', function done(e) {
+            if (e.animationName !== 'sleighFly') return;
+            el.removeEventListener('animationend', done);
+            el.classList.remove('fly');
+        });
+    }
+
+    function scheduleSleigh() {
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced) return;
+        (function next(first) {
+            const wait = first ? 7000 + Math.random() * 9000 : 30000 + Math.random() * 45000;
+            setTimeout(function () {
+                if (!document.hidden) flySleigh();
+                next(false);
+            }, wait);
+        })(true);
+    }
+
     /* ---------- Deko ---------- */
     function buildRoofLights() {
         const g = document.getElementById('roofLights');
@@ -481,6 +569,8 @@
         buildWindows();
         updateStates();
         scheduleElves();
+        buildSleigh();
+        scheduleSleigh();
         const letter = document.getElementById('letter');
         letter.addEventListener('click', function (e) {
             if (e.target === letter || e.target.closest('[data-close]')) hideLetter();
@@ -500,5 +590,5 @@
     }
 
     // für Tests
-    window.__elfenhaus = { runElf: function (d) { runElf(buttons[d]); }, currentDay: currentDay };
+    window.__elfenhaus = { runElf: function (d) { runElf(buttons[d]); }, currentDay: currentDay, flySleigh: flySleigh };
 })();

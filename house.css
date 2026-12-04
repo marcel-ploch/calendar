@@ -223,6 +223,109 @@ body {
     }
 }
 
+/* ---------- Weihnachtsmann-Schlitten als Schattenriss ---------- */
+.sleigh {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: clamp(190px, 52vw, 320px);
+    opacity: 0;
+    pointer-events: none;
+    filter: drop-shadow(0 0 1.5px rgba(190, 225, 255, 0.45));
+}
+
+.sleigh svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.sleigh.fly {
+    animation: sleighFly var(--fly, 13s) linear forwards;
+}
+
+.sleigh.fly svg {
+    animation: sleighBob 1.6s ease-in-out infinite;
+}
+
+/* von rechts nach links: gespiegelt */
+.sleigh.rtl svg {
+    scale: -1 1;
+}
+
+@keyframes sleighFly {
+    0% {
+        opacity: 0;
+        transform: translate(var(--x0), var(--y0)) rotate(var(--r0, -4deg));
+    }
+
+    8% {
+        opacity: 0.92;
+    }
+
+    50% {
+        transform: translate(calc((var(--x0) + var(--x1)) / 2), var(--ym)) rotate(0deg);
+    }
+
+    92% {
+        opacity: 0.92;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(var(--x1), var(--y1)) rotate(var(--r1, 3deg));
+    }
+}
+
+@keyframes sleighBob {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+.sleigh .legs-b {
+    opacity: 0;
+}
+
+.sleigh.fly .legs-a {
+    animation: legsA 0.36s steps(1, end) infinite;
+}
+
+.sleigh.fly .legs-b {
+    animation: legsB 0.36s steps(1, end) infinite;
+}
+
+@keyframes legsA {
+    0% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0;
+    }
+}
+
+@keyframes legsB {
+    0% {
+        opacity: 0;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+.rudolph-nose {
+    filter: drop-shadow(0 0 3px #ff4d4d);
+    animation: twinkle 1.2s ease-in-out infinite;
+}
+
 /* ---------- Schneefeld am Nordpol ---------- */
 .snowland {
     flex: 1 0 auto;
@@ -235,7 +338,7 @@ body {
     background:
         radial-gradient(ellipse 60% 40% at 20% 30%, rgba(186, 210, 240, 0.5), transparent 70%),
         radial-gradient(ellipse 50% 35% at 85% 70%, rgba(186, 210, 240, 0.45), transparent 70%),
-        linear-gradient(180deg, #f4f8fd 0%, #e6eef8 45%, #d3e1f2 100%);
+        linear-gradient(180deg, #e3ebf6 0%, #d9e4f2 40%, #c2d2e8 100%);
     position: relative;
     z-index: 1;
 }
@@ -243,7 +346,7 @@ body {
 .northpole {
     width: min(100%, 440px);
     height: auto;
-    margin-top: -6px;
+    margin-top: -2px;
     overflow: visible;
 }
 
@@ -271,11 +374,11 @@ body {
 
     0%,
     100% {
-        opacity: 0.25;
+        opacity: 0.1;
     }
 
     50% {
-        opacity: 0.55;
+        opacity: 0.4;
     }
 }
 
