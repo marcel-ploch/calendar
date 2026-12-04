@@ -25,8 +25,8 @@ body {
     margin: 0;
     min-height: 100%;
     overflow-x: clip;
-    background: radial-gradient(ellipse at 50% -10%, #23503d 0%, #10291e 45%, #07150f 100%) fixed;
-    background-color: var(--pine-950);
+    background: linear-gradient(180deg, #000208 0%, #030714 30%, #07102a 62%, #0d1b3d 100%) fixed;
+    background-color: #030714;
     color: var(--cream);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -98,7 +98,9 @@ body {
     z-index: 1;
     max-width: 480px;
     margin: 0 auto;
-    padding: calc(18px + env(safe-area-inset-top, 0px)) 12px calc(28px + env(safe-area-inset-bottom, 0px));
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 12px 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -132,18 +134,158 @@ body {
     display: inline-block;
     padding: 6px 14px;
     border-radius: 999px;
-    background: rgba(11, 31, 23, 0.7);
+    background: rgba(3, 7, 20, 0.6);
     border: 1px solid rgba(245, 158, 11, 0.45);
     font-size: 13.5px;
     font-weight: 600;
     color: #fef3c7;
 }
 
+/* ---------- Nordlicht ---------- */
+.aurora {
+    position: absolute;
+    left: -25%;
+    right: -25%;
+    top: 2%;
+    height: 46%;
+    filter: blur(11px);
+    opacity: 1;
+}
+
+.aurora span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-radius: 50%;
+    animation: auroraDrift 16s ease-in-out infinite alternate;
+}
+
+.aurora span:nth-child(1) {
+    top: 8%;
+    height: 34%;
+    background: linear-gradient(90deg, transparent 8%, rgba(52, 211, 153, 0.8) 32%, rgba(45, 212, 191, 0.7) 52%, rgba(16, 185, 129, 0.45) 70%, transparent 88%);
+    --skew: -9deg;
+}
+
+.aurora span:nth-child(2) {
+    top: 30%;
+    height: 26%;
+    background: linear-gradient(90deg, transparent 18%, rgba(34, 197, 94, 0.6) 40%, rgba(129, 140, 248, 0.5) 62%, rgba(192, 132, 252, 0.45) 78%, transparent 92%);
+    --skew: 6deg;
+    animation-duration: 21s;
+    animation-delay: -7s;
+}
+
+/* senkrechte Strahlen wie ein Vorhang */
+.aurora span:nth-child(3) {
+    top: 0;
+    height: 60%;
+    border-radius: 0;
+    background: repeating-linear-gradient(90deg, rgba(110, 231, 183, 0.55) 0 4px, transparent 4px 13px, rgba(94, 234, 212, 0.35) 13px 15px, transparent 15px 26px);
+    -webkit-mask-image: radial-gradient(ellipse 45% 50% at 45% 55%, #000 0%, transparent 75%);
+    mask-image: radial-gradient(ellipse 45% 50% at 45% 55%, #000 0%, transparent 75%);
+    --skew: -12deg;
+    animation-duration: 12s;
+    filter: blur(2px);
+}
+
+.aurora span:nth-child(4) {
+    top: 18%;
+    height: 18%;
+    background: linear-gradient(90deg, transparent 30%, rgba(244, 114, 182, 0.22) 55%, transparent 80%);
+    --skew: -4deg;
+    animation-duration: 25s;
+    animation-delay: -12s;
+}
+
+@keyframes auroraDrift {
+    0% {
+        transform: translateX(-7%) skewY(var(--skew)) scaleY(0.9);
+        opacity: 0.55;
+    }
+
+    50% {
+        transform: translateX(3%) skewY(calc(var(--skew) * 0.6)) scaleY(1.25);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateX(8%) skewY(calc(var(--skew) * 1.2)) scaleY(1);
+        opacity: 0.7;
+    }
+}
+
+/* ---------- Schneefeld am Nordpol ---------- */
+.snowland {
+    flex: 1 0 auto;
+    width: 100vw;
+    margin: 0 calc(50% - 50vw);
+    padding: 0 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background:
+        radial-gradient(ellipse 60% 40% at 20% 30%, rgba(186, 210, 240, 0.5), transparent 70%),
+        radial-gradient(ellipse 50% 35% at 85% 70%, rgba(186, 210, 240, 0.45), transparent 70%),
+        linear-gradient(180deg, #f4f8fd 0%, #e6eef8 45%, #d3e1f2 100%);
+    position: relative;
+    z-index: 1;
+}
+
+.northpole {
+    width: min(100%, 440px);
+    height: auto;
+    margin-top: -6px;
+    overflow: visible;
+}
+
+.pole-ball {
+    animation: poleShine 3s ease-in-out infinite;
+}
+
+@keyframes poleShine {
+
+    0%,
+    100% {
+        filter: drop-shadow(0 0 2px rgba(250, 204, 21, 0.5));
+    }
+
+    50% {
+        filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.95));
+    }
+}
+
+.igloo-glow {
+    animation: iglooGlow 3.4s ease-in-out infinite;
+}
+
+@keyframes iglooGlow {
+
+    0%,
+    100% {
+        opacity: 0.25;
+    }
+
+    50% {
+        opacity: 0.55;
+    }
+}
+
+.glitter circle {
+    animation: twinkle 2.6s ease-in-out infinite;
+}
+
+.glitter circle:nth-child(2n) {
+    animation-delay: -1.3s;
+}
+
 /* ---------- Szene mit Haus ---------- */
 .scene {
     position: relative;
+    z-index: 2;
     width: min(100%, 430px);
     padding: 0 0 4%;
+    margin-bottom: -1px;
 }
 
 .house {
@@ -863,7 +1005,8 @@ body {
     gap: 6px 16px;
     margin: 14px 0 18px;
     font-size: 12.5px;
-    color: #d1fae5;
+    color: #1e3a5f;
+    font-weight: 600;
 }
 
 .legend span {
@@ -935,7 +1078,11 @@ body {
     .win.is-today .win-tag,
     .bulb,
     .lantern-glow,
-    .stars span {
+    .stars span,
+    .aurora span,
+    .pole-ball,
+    .igloo-glow,
+    .glitter circle {
         animation: none !important;
     }
 
