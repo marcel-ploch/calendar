@@ -295,7 +295,7 @@ body {
     aspect-ratio: 400 / 800;
     container-type: inline-size;
     z-index: 2;
-    filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.5));
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
 }
 
 .house-art,
@@ -312,10 +312,10 @@ body {
 
 .ground {
     position: absolute;
-    left: -4%;
-    right: -4%;
-    bottom: 0;
-    width: 108%;
+    /* volle Bildschirmbreite, egal wie breit die Szene ist */
+    left: calc(50% - 50vw);
+    bottom: -1px;
+    width: 100vw;
     height: 9%;
     z-index: 3;
 }
