@@ -24,16 +24,17 @@
     const BAY_X = [1.55, 3.05, 4.55, 6.05];
     const BAY_TOP = 1.35;
     const BELT_Y = 0.78;
-    const BELT_FRONT_X = 0.75;
+    const BELT_FRONT_X = 1.05;
     const BELT_STEP = 0.58;
     const BELT_VISIBLE = 9;
     const SPEED = 8.5; // u pro Sekunde
 
-    const SIZES = {
-        2: { cap: 8, name: 'kleiner' },
-        3: { cap: 16, name: 'großer' },
-        4: { cap: 20, name: 'langer' }
-    };
+    /* Lastwagen-Arten: Länge in Zellen, Plätze; der 20er stapelt die Geschenke in zwei Lagen */
+    const KINDS = [
+        { L: 2, cap: 8, name: 'kleiner' },
+        { L: 3, cap: 16, name: 'großer' },
+        { L: 3, cap: 20, name: 'Stapel-', stack: true }
+    ];
 
     const COLORS = {
         rot: { c: '#d62f2f', d: '#931b1b', name: 'rot' },
@@ -109,9 +110,9 @@
         let acc = 0;
         for (let i = 0; i < weights.length; i++) {
             acc += weights[i];
-            if (x < acc) return i + 2;
+            if (x < acc) return i;
         }
-        return 2 + weights.length - 1;
+        return weights.length - 1;
     }
 
     function generateLevel(cfg) {
@@ -123,12 +124,13 @@
             for (let i = 0; i < cfg.n; i++) {
                 let placed = false;
                 for (let tries = 0; tries < 400 && !placed; tries++) {
-                    const L = pickWeighted(rng, cfg.weights);
+                    const kind = pickWeighted(rng, cfg.weights);
+                    const L = KINDS[kind].L;
                     const dir = dirs[Math.floor(rng() * 4)];
                     const vertical = dir === 'up' || dir === 'down';
                     const maxC = vertical ? COLS - 1 : COLS - L;
                     const maxR = vertical ? ROWS - L : ROWS - 1;
-                    const t = { L: L, dir: dir, col: Math.floor(rng() * (maxC + 1)), row: Math.floor(rng() * (maxR + 1)) };
+                    const t = { L: L, kind: kind, dir: dir, col: Math.floor(rng() * (maxC + 1)), row: Math.floor(rng() * (maxR + 1)) };
                     const cells = cellsOf(t);
                     if (cells.some(function (c) { return grid[c[1]][c[0]]; })) continue;
                     if (firstBlocker(t, grid)) continue; // beim Platzieren muss der Weg frei sein → lösbar
@@ -148,7 +150,7 @@
                 const j = Math.floor(rng() * (i + 1));
                 const tmp = colorList[i]; colorList[i] = colorList[j]; colorList[j] = tmp;
             }
-            trucks.forEach(function (t, i) { t.id = i; t.color = colorList[i]; t.cap = SIZES[t.L].cap; });
+            trucks.forEach(function (t, i) { t.id = i; t.color = colorList[i]; t.cap = KINDS[t.kind].cap; });
 
             // eine zufällige gültige Ausfahr-Reihenfolge
             const g2 = makeGrid();
@@ -192,66 +194,60 @@
     const bayScale = function (L) { return Math.min(1, 2.4 / truckH(L)); };
     const bayCenterY = function (L) { return BAY_TOP + 0.22 + truckH(L) * bayScale(L) / 2; };
 
-    function slotLayout(L, cap) {
-        const H = svgH(L);
-        const top = 34;
-        const inner = H - top - 3;
-        const rows = cap / 2;
-        const sh = inner / rows;
+    /* Sprite-Maße (assets/sprites, erzeugt von tools/cut_sprites.py): Breite 85 px, Ladefläche von/bis */
+    const SPRITE = { w: 85, cargo: { 2: [86, 187], 3: [86, 291], 4: [86, 394] } };
+    const SPRITE_DIR = 'assets/sprites/';
+
+    /** Ladeplätze in SVG-Koordinaten; beim Stapel-Lastwagen liegt die zweite Lage versetzt obendrauf */
+    function slotLayout(t) {
+        const k = SVG_W / SPRITE.w;
+        const top = SPRITE.cargo[t.L][0] * k + 1.5;
+        const bottom = SPRITE.cargo[t.L][1] * k - 1.5;
+        const base = t.stack ? t.cap / 2 : t.cap;
+        const rows = base / 2;
+        const sh = (bottom - top) / rows;
         const out = [];
         for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < 2; c++) out.push({ x: 4 + c * 16.5, y: top + r * sh + 0.8, w: 15, h: sh - 1.6 });
+            for (let c = 0; c < 2; c++) out.push({ x: 6.5 + c * 13.8, y: top + r * sh + 0.5, w: 13.2, h: sh - 1, layer: 0 });
+        }
+        if (t.stack) {
+            for (let i = 0; i < base; i++) {
+                const s = out[i];
+                // zweite Lage: etwas größer (näher an der Kamera) und nach oben-links versetzt
+                out.push({ x: s.x - 2.2, y: s.y - 3.6, w: s.w * 1.12, h: s.h * 1.12, layer: 1 });
+            }
         }
         return out;
     }
 
     function truckSVG(t) {
         const H = svgH(t.L);
-        const col = COLORS[t.color];
-        const wheels = [];
-        const axles = [10, H - 22];
-        if (t.L >= 3) axles.push(H - 40);
-        if (t.L >= 4) axles.push(H * 0.55);
-        axles.forEach(function (y) {
-            wheels.push('<rect x="-3" y="' + y + '" width="5" height="12" rx="2" fill="#111827"/>');
-            wheels.push('<rect x="38" y="' + y + '" width="5" height="12" rx="2" fill="#111827"/>');
-        });
-        const slots = slotLayout(t.L, t.cap).map(function (s, i) {
-            const cx = s.x + s.w / 2;
-            const cy = s.y + s.h / 2;
-            return '<rect class="slot" x="' + s.x + '" y="' + s.y.toFixed(2) + '" width="' + s.w + '" height="' + s.h.toFixed(2) + '" rx="1.6" fill="#aeb9c8"/>' +
-                '<g class="slot-gift" data-i="' + i + '">' +
-                '<rect x="' + s.x + '" y="' + s.y.toFixed(2) + '" width="' + s.w + '" height="' + s.h.toFixed(2) + '" rx="1.6" fill="' + col.c + '" stroke="' + col.d + '" stroke-width=".8"/>' +
-                '<path d="M' + cx + ' ' + s.y.toFixed(2) + 'v' + s.h.toFixed(2) + 'M' + s.x + ' ' + cy.toFixed(2) + 'h' + s.w + '" stroke="#fff7d6" stroke-width="1.6"/>' +
-                '</g>';
+        const gift = SPRITE_DIR + 'gift-' + t.color + '.webp';
+        const layout = slotLayout(t);
+        const slots = layout.map(function (s, i) {
+            const img = '<image href="' + gift + '" x="' + (s.x - 0.6).toFixed(2) + '" y="' + (s.y - 0.6).toFixed(2) + '" width="' + (s.w + 1.2).toFixed(2) + '" height="' + (s.h + 1.2).toFixed(2) + '" preserveAspectRatio="xMidYMid meet"/>';
+            if (s.layer) {
+                // obere Lage mit Schatten auf der unteren
+                return '<g class="slot-gift" data-i="' + i + '">' +
+                    '<rect x="' + (s.x + 2.4).toFixed(2) + '" y="' + (s.y + 3.4).toFixed(2) + '" width="' + s.w.toFixed(2) + '" height="' + s.h.toFixed(2) + '" rx="1.8" fill="#0f172a" opacity=".45"/>' +
+                    img + '</g>';
+            }
+            return '<rect x="' + s.x + '" y="' + s.y.toFixed(2) + '" width="' + s.w + '" height="' + s.h.toFixed(2) + '" rx="1.4" fill="#5b6b82" fill-opacity=".22" stroke="#7b8aa0" stroke-opacity=".35" stroke-width=".5"/>' +
+                img.replace('<image ', '<image class="slot-gift" data-i="' + i + '" ');
         }).join('');
-        const gid = 'cab' + t.id + '_' + level;
+        const k = SVG_W / SPRITE.w;
+        const cy = (SPRITE.cargo[t.L][0] + SPRITE.cargo[t.L][1]) / 2 * k;
+        // Zahl bleibt aufrecht lesbar, egal wie der Lastwagen steht; Stapel-Lastwagen: doppelte Plakette
+        const up = -DIRS[t.dir].a;
+        const disc = function (dx, dy, op) {
+            return '<circle cx="' + (20 + dx) + '" cy="' + (cy + dy).toFixed(1) + '" r="7.5" fill="#0f172a" fill-opacity="' + op + '" stroke="#fff" stroke-width="1"/>';
+        };
+        const badge = '<g class="cap-badge" transform="rotate(' + up + ' 20 ' + cy.toFixed(1) + ')">' +
+            (t.stack ? disc(2.2, 2.2, '.6') : '') + disc(0, 0, '.82') +
+            '<text x="20" y="' + (cy + 3).toFixed(1) + '" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="8.5" fill="#fff">' + t.cap + '</text></g>';
         return '<svg viewBox="0 0 ' + SVG_W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
-            '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="1">' +
-            '<stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>' +
-            '<stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>' +
-            wheels.join('') +
-            // Höhe/Seitenwände (2,5D): versetzter dunkler Körper unter Aufbau und Führerhaus
-            '<rect x="2.6" y="32" width="40" height="' + (H - 29) + '" rx="3" fill="#2b3340" opacity=".55"/>' +
-            '<rect x="3.5" y="4" width="37" height="26" rx="8" fill="' + col.d + '"/>' +
-            // Ladefläche (offener Container, leicht erhöht wirkend)
-            '<rect x="0" y="29" width="40" height="' + (H - 29) + '" rx="3" fill="#e6ebf2"/>' +
-            '<rect x="0" y="29" width="3" height="' + (H - 29) + '" fill="#ffffff" opacity=".8"/>' +
-            '<rect x="37" y="29" width="3" height="' + (H - 29) + '" fill="#9aa6b6"/>' +
-            '<rect x="0" y="29" width="40" height="3.2" fill="' + col.c + '"/>' +
-            '<rect x="0" y="' + (H - 3) + '" width="40" height="3" fill="' + col.d + '"/>' +
-            '<rect x="3" y="32.5" width="34" height="' + (H - 35.5) + '" rx="1.5" fill="#c3ccd8"/>' +
-            slots +
-            // Kupplung
-            '<rect x="14" y="25" width="12" height="5" fill="#374151"/>' +
-            // Führerhaus
-            '<rect x="1.5" y="1" width="37" height="26" rx="8" fill="' + col.c + '"/>' +
-            '<rect x="1.5" y="1" width="37" height="26" rx="8" fill="url(#' + gid + ')"/>' +
-            '<rect x="5" y="4.5" width="30" height="8" rx="3" fill="#1e293b"/>' +
-            '<path d="M8 6 L14 6 L11 11 L6 11Z" fill="#fff" opacity=".35"/>' +
-            '<path d="M6 17 q7 -5 15 -1 q8 -4 13 1 q2 5 -3 7 h-22 q-5 -2 -3 -7z" fill="#f8fbff"/>' +
-            '<circle cx="7" cy="1.8" r="1.8" fill="#fff4b0"/><circle cx="33" cy="1.8" r="1.8" fill="#fff4b0"/>' +
-            '<rect x="-2" y="9" width="3.5" height="5" rx="1" fill="' + col.d + '"/><rect x="38.5" y="9" width="3.5" height="5" rx="1" fill="' + col.d + '"/>' +
+            '<image href="' + SPRITE_DIR + 'truck-' + t.color + '-' + t.L + '.webp" x="0" y="0" width="' + SVG_W + '" height="' + H + '" preserveAspectRatio="none"/>' +
+            slots + badge +
             '</svg>';
     }
 
@@ -280,37 +276,63 @@
         return e;
     }
 
+    /** Grafik aus dem Sprite-Bogen an Position (x, y) in Zellen, Breite w in Zellen */
+    function sprite(name, x, y, w, cls, parent) {
+        const img = el('img', 'sprite' + (cls ? ' ' + cls : ''), parent || board);
+        img.src = SPRITE_DIR + name + '.webp';
+        img.alt = '';
+        img.draggable = false;
+        img.style.left = 'calc(var(--u) * ' + x + ')';
+        img.style.top = 'calc(var(--u) * ' + y + ')';
+        img.style.width = 'calc(var(--u) * ' + w + ')';
+        return img;
+    }
+
     function buildStatic() {
         board.innerHTML = '';
+        // Werkstatt mit Förderband
         const shop = el('div', 'workshop', board);
         el('div', 'belt', shop);
-        const door = el('div', 'workshop-door', shop);
-        door.id = 'beltCount';
-        const lights = el('div', 'lights-row', board);
-        ['#f87171', '#fde047', '#4ade80', '#60a5fa', '#f472b6', '#fde047', '#4ade80', '#f87171', '#60a5fa', '#f472b6', '#fde047', '#4ade80'].forEach(function (c, i) {
-            const b = el('i', '', lights);
-            b.style.background = c;
-            b.style.boxShadow = '0 0 6px ' + c;
-            b.style.animationDelay = (i % 3) * 0.7 + 's';
-        });
+        sprite('garland', 0.25, -0.12, 1.9, 'garland');
+        sprite('garland2', 2.05, -0.1, 1.9, 'garland');
+        sprite('garland3', 3.85, -0.12, 1.9, 'garland');
+        sprite('elf', -0.12, 0.05, 0.95, 'elf-sprite');
+        sprite('cabin', 5.55, -0.55, 2.2, 'cabin');
+        const count = el('div', 'belt-count', board);
+        count.id = 'beltCount';
+
         BAY_X.forEach(function (x, i) {
             const b = el('div', 'bay', board);
             b.style.left = 'calc(var(--u) * ' + x + ')';
             b.style.top = 'calc(var(--u) * ' + BAY_TOP + ')';
             el('span', '', b).textContent = 'Rampe ' + (i + 1);
         });
+        sprite('lamp', 0.12, 1.55, 0.5);
+        sprite('snowman', 0.02, 2.85, 0.78);
+        sprite('tree', 6.78, 2.1, 0.85);
+        sprite('cane-red', 6.9, 1.4, 0.42);
+
         el('div', 'road', board);
         const lot = el('div', 'lot', board);
         lot.style.left = 'calc(var(--u) * ' + LOT_X + ')';
         lot.style.top = 'calc(var(--u) * ' + LOT_Y + ')';
         lot.style.width = 'calc(var(--u) * ' + COLS + ')';
         lot.style.height = 'calc(var(--u) * ' + ROWS + ')';
-        [['🎄', 0.08, 2.2], ['🎄', 7.05, 2.2], ['⛄', 0.05, 3.0]].forEach(function (d) {
-            const e = el('span', 'deco', board);
-            e.textContent = d[0];
-            e.style.left = 'calc(var(--u) * ' + d[1] + ')';
-            e.style.top = 'calc(var(--u) * ' + d[2] + ')';
-        });
+        // Schneehaufen in den Kurven der Ringstraße
+        sprite('snowpile', -0.05, 3.85, 0.95, 'pile');
+        sprite('snowpile', 6.72, 3.85, 0.95, 'pile');
+        sprite('snowpile-flat', -0.1, 12.2, 1.0, 'pile');
+        sprite('snowpile-flat', 6.7, 12.2, 1.0, 'pile');
+
+        // Winterlicher Vordergrund unter dem Parkplatz
+        sprite('fence', 0.1, 12.72, 3.4);
+        sprite('fence', 4.1, 12.72, 3.4);
+        sprite('tree2', -0.15, 12.35, 0.95);
+        sprite('trees-small', 3.25, 12.62, 1.05);
+        sprite('gingerbread', 2.3, 12.85, 0.55);
+        sprite('cane-green', 5.25, 12.75, 0.45);
+        sprite('bush', 6.0, 12.95, 0.8);
+        sprite('snowman', 6.85, 12.5, 0.75);
     }
 
     function startLevel(n) {
@@ -321,7 +343,7 @@
         const grid = makeGrid();
         state = {
             trucks: data.trucks.map(function (t) {
-                return { id: t.id, L: t.L, dir: t.dir, col: t.col, row: t.row, color: t.color, cap: t.cap, fill: 0, incoming: 0, next: 0, st: 'lot', bay: -1, el: null };
+                return { id: t.id, L: t.L, kind: t.kind, stack: !!KINDS[t.kind].stack, dir: t.dir, col: t.col, row: t.row, color: t.color, cap: t.cap, fill: 0, incoming: 0, next: 0, st: 'lot', bay: -1, el: null };
             }),
             queue: data.queue.map(function (c) { return { id: ++giftSeq, color: c, el: null }; }),
             order: data.order,
@@ -340,7 +362,7 @@
             const b = el('button', 'truck', board);
             b.type = 'button';
             b.innerHTML = truckSVG(t);
-            b.setAttribute('aria-label', SIZES[t.L].name + ' Lastwagen, ' + COLORS[t.color].name + ', ' + t.cap + ' Plätze');
+            b.setAttribute('aria-label', KINDS[t.kind].name + ' Lastwagen, ' + COLORS[t.color].name + ', ' + t.cap + ' Plätze');
             b.addEventListener('click', function () { tap(t); });
             t.el = b;
         });
@@ -373,7 +395,7 @@
         const wrap = document.getElementById('boardWrap');
         const availW = Math.max(240, wrap.clientWidth);
         const availH = Math.max(380, window.innerHeight - 175);
-        u = Math.max(30, Math.min(availW / 7.6, availH / 12.65, 72));
+        u = Math.max(30, Math.min(availW / 7.6, availH / 13.6, 72));
         board.style.setProperty('--u', u + 'px');
         if (!state) return;
         state.trucks.forEach(function (t) { if (t.el && t.st !== 'driving' && t.st !== 'gone') placeTruck(t); });
@@ -383,8 +405,7 @@
     /* ---------- Förderband ---------- */
     function giftEl(g) {
         const e = el('div', 'gift', board);
-        e.style.setProperty('--c', COLORS[g.color].c);
-        e.style.setProperty('--cd', COLORS[g.color].d);
+        e.style.backgroundImage = 'url(' + SPRITE_DIR + 'gift-' + g.color + '.webp)';
         return e;
     }
 
@@ -413,7 +434,10 @@
         }
         const rest = Math.max(0, q.length - BELT_VISIBLE);
         const door = document.getElementById('beltCount');
-        if (door) door.innerHTML = rest ? '<small>🎁</small>+' + rest : '🎁';
+        if (door) {
+            door.textContent = rest ? '+' + rest + ' 🎁' : '🎁';
+            door.hidden = !q.length;
+        }
     }
 
     function updateProgress() {
@@ -601,7 +625,7 @@
         if (!g.el) g.el = giftEl(g);
         const e = g.el;
         e.classList.add('flying');
-        const slot = slotLayout(t.L, t.cap)[slotIndex];
+        const slot = slotLayout(t)[slotIndex];
         const k = truckW() / SVG_W; // u pro SVG-Einheit
         const s = bayScale(t.L);
         const H = svgH(t.L);
@@ -709,6 +733,10 @@
 
     window.addEventListener('DOMContentLoaded', function () {
         createSnow();
+        Object.keys(COLORS).forEach(function (c) {
+            [2, 3].forEach(function (L) { new Image().src = SPRITE_DIR + 'truck-' + c + '-' + L + '.webp'; });
+            new Image().src = SPRITE_DIR + 'gift-' + c + '.webp';
+        });
         let saved = 0;
         try { saved = parseInt(localStorage.getItem(LEVEL_KEY) || '0', 10) || 0; } catch (e) { /* optional */ }
         startLevel(Math.min(Math.max(saved, 0), LEVELS.length - 1));

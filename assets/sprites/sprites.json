@@ -1,0 +1,14 @@
+{
+ "truck-2": {
+  "w": 85,
+  "h": 195,
+  "cargoTop": 86,
+  "cargoBottom": 187
+ },
+ "truck-3": {
+  "w": 85,
+  "h": 299,
+  "cargoTop": 86,
+  "cargoBottom": 291
+ }
+}

@@ -106,7 +106,7 @@
     --u: 50px;
     position: relative;
     width: calc(var(--u) * 7.6);
-    height: calc(var(--u) * 12.65);
+    height: calc(var(--u) * 13.6);
     border-radius: calc(var(--u) * 0.35);
     background:
         radial-gradient(ellipse 40% 12% at 15% 98%, rgba(255, 255, 255, 0.9), transparent 70%),
@@ -122,9 +122,9 @@
 .workshop {
     position: absolute;
     left: calc(var(--u) * 0.2);
-    right: calc(var(--u) * 0.2);
-    top: calc(var(--u) * 0.15);
-    height: calc(var(--u) * 1.15);
+    right: calc(var(--u) * 1.2);
+    top: calc(var(--u) * 0.2);
+    height: calc(var(--u) * 1.05);
     border-radius: calc(var(--u) * 0.2);
     background: linear-gradient(180deg, #7c4a24, #5c3418);
     box-shadow: 0 calc(var(--u) * 0.12) 0 #3f2412, 0 calc(var(--u) * 0.22) calc(var(--u) * 0.25) rgba(0, 0, 0, 0.35);
@@ -145,8 +145,8 @@
 
 .belt {
     position: absolute;
-    left: calc(var(--u) * 0.2);
-    right: calc(var(--u) * 1.25);
+    left: calc(var(--u) * 0.5);
+    right: calc(var(--u) * 1.5);
     top: calc(var(--u) * 0.3);
     height: calc(var(--u) * 0.66);
     border-radius: calc(var(--u) * 0.33);
@@ -226,33 +226,14 @@
     position: absolute;
     left: 0;
     top: 0;
-    width: calc(var(--u) * 0.46);
-    height: calc(var(--u) * 0.46);
-    margin: calc(var(--u) * -0.23) 0 0 calc(var(--u) * -0.23);
-    border-radius: calc(var(--u) * 0.07);
-    background:
-        linear-gradient(var(--rib), var(--rib)) center / 22% 100% no-repeat,
-        linear-gradient(var(--rib), var(--rib)) center / 100% 22% no-repeat,
-        linear-gradient(135deg, rgba(255, 255, 255, 0.35), transparent 50%),
-        var(--c);
-    box-shadow: 0 calc(var(--u) * 0.06) 0 var(--cd), 0 calc(var(--u) * 0.1) calc(var(--u) * 0.12) rgba(0, 0, 0, 0.35);
+    width: calc(var(--u) * 0.52);
+    height: calc(var(--u) * 0.52);
+    margin: calc(var(--u) * -0.3) 0 0 calc(var(--u) * -0.26);
+    background: center / contain no-repeat;
+    filter: drop-shadow(0 calc(var(--u) * 0.06) calc(var(--u) * 0.05) rgba(0, 0, 0, 0.4));
     transition: transform 0.28s ease;
     z-index: 5;
     pointer-events: none;
-    --rib: #fff7d6;
-}
-
-.gift::after {
-    /* Schleife */
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 46%;
-    height: 30%;
-    transform: translate(-50%, -50%);
-    border-radius: 50%;
-    border: calc(var(--u) * 0.04) solid var(--rib);
 }
 
 .gift.flying {
@@ -262,11 +243,65 @@
 
 .belt-count {
     position: absolute;
-    right: calc(var(--u) * 1.4);
-    top: calc(var(--u) * 1.32);
+    left: calc(var(--u) * 6.05);
+    top: calc(var(--u) * 1.02);
+    padding: calc(var(--u) * 0.03) calc(var(--u) * 0.14);
+    border-radius: 999px;
+    background: rgba(63, 36, 18, 0.9);
+    border: 1px solid #f2b71f;
+    color: #fde68a;
     font-size: calc(var(--u) * 0.24);
     font-weight: 800;
-    color: #334155;
+    white-space: nowrap;
+    z-index: 8;
+}
+
+.belt-count[hidden] {
+    display: none;
+}
+
+/* Grafiken aus dem Sprite-Bogen */
+.sprite {
+    position: absolute;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    z-index: 3;
+    filter: drop-shadow(0 calc(var(--u) * 0.05) calc(var(--u) * 0.05) rgba(0, 0, 0, 0.3));
+}
+
+.sprite.cabin {
+    z-index: 6;
+}
+
+.sprite.elf-sprite {
+    z-index: 7;
+}
+
+.sprite.garland {
+    z-index: 4;
+    animation: garlandGlow 2.6s ease-in-out infinite;
+}
+
+.sprite.garland:nth-of-type(2n) {
+    animation-delay: -1.3s;
+}
+
+@keyframes garlandGlow {
+
+    0%,
+    100% {
+        filter: drop-shadow(0 0 calc(var(--u) * 0.04) rgba(255, 230, 150, 0.4)) brightness(0.95);
+    }
+
+    50% {
+        filter: drop-shadow(0 0 calc(var(--u) * 0.14) rgba(255, 230, 150, 0.9)) brightness(1.15);
+    }
+}
+
+.sprite.pile {
+    z-index: 2;
 }
 
 /* Laderampen */
@@ -311,7 +346,7 @@
     left: calc(var(--u) * 0.05);
     right: calc(var(--u) * 0.05);
     top: calc(var(--u) * 3.97);
-    bottom: calc(var(--u) * 0.05);
+    bottom: calc(var(--u) * 1.0);
     border-radius: calc(var(--u) * 0.45);
     background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 30%),
@@ -500,7 +535,18 @@
 
     .belt,
     .lights-row i,
+    .sprite.garland,
     .board-hint {
         animation: none !important;
     }
+}
+
+/* Kapazität auf dem Dach – nur auf dem Parkplatz */
+.truck .cap-badge {
+    transition: opacity 0.3s ease;
+}
+
+.truck.in-bay .cap-badge,
+.truck.driving .cap-badge {
+    opacity: 0;
 }
