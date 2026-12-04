@@ -20,7 +20,7 @@
     <script src="install.js"></script>
 </head>
 
-<body>
+<body data-music="gesture">
     <div id="snow" class="snow" aria-hidden="true"></div>
 
     <div class="sky" aria-hidden="true">
@@ -348,6 +348,8 @@
         </section>
     </main>
 
+    <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik einschalten" aria-pressed="false">🎵</button>
+
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <!-- Handgeschriebener Brief (z. B. Fenster 4) -->
@@ -384,6 +386,7 @@
         </div>
     </div>
 
+    <script src="music.js"></script>
     <script src="house.js"></script>
 </body>
 

@@ -150,14 +150,9 @@
     }
 
     /* ---------- Klang ---------- */
-    let audio = null;
-
+    /** gemeinsamer AudioContext aus music.js (Musik und Klänge teilen sich einen Context) */
     function getAudio() {
-        try {
-            if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-            if (audio.state === 'suspended') audio.resume();
-        } catch (e) { audio = null; }
-        return audio;
+        return window.XmasMusic ? window.XmasMusic.getAudio() : null;
     }
 
     function playChime() {

@@ -1,6 +1,6 @@
 // Service Worker: Offline-Cache für Elfenhaus und Türchen
 // Strategie: erst Netz (Updates kommen sofort an), bei fehlendem Netz der Cache.
-const CACHE = 'elfenhaus-v13';
+const CACHE = 'elfenhaus-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const ASSETS = [
   './door.css',
   './install.js',
   './effects.js',
+  './music.js',
   './puzzle.js',
   './manifest.webmanifest',
   './icons/icon.svg',
