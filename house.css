@@ -675,6 +675,60 @@ body {
 }
 
 /* Fenster mit Inhalt bekommt ein kleines Sternchen */
+/* Briefumschlag im Fenster (an diesem Tag gab es einen Brief) */
+.win.has-letter.is-open .win-num::after {
+    content: " ✉";
+    color: #b91c1c;
+}
+
+.win-letter {
+    position: absolute;
+    left: 50%;
+    bottom: 8%;
+    width: 44%;
+    aspect-ratio: 3 / 2;
+    transform: translateX(-50%) rotate(-6deg);
+    border-radius: 0.5cqw;
+    background:
+        linear-gradient(150deg, transparent 49%, #d6c3a0 50%, transparent 53%) left / 50% 100% no-repeat,
+        linear-gradient(-150deg, transparent 49%, #d6c3a0 50%, transparent 53%) right / 50% 100% no-repeat,
+        #fdf6e3;
+    box-shadow: 0 0.4cqw 0.8cqw rgba(60, 0, 0, 0.45);
+    opacity: 0;
+    z-index: 1;
+    transition: opacity 0.6s ease 0.9s;
+}
+
+/* rotes Wachssiegel */
+.win-letter::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1.8cqw;
+    height: 1.8cqw;
+    margin: -0.6cqw 0 0 -0.9cqw;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ef4444, #991b1b);
+}
+
+.win.is-open .win-letter {
+    opacity: 1;
+    animation: letterGlow 3s ease-in-out infinite;
+}
+
+@keyframes letterGlow {
+
+    0%,
+    100% {
+        box-shadow: 0 0.4cqw 0.8cqw rgba(60, 0, 0, 0.45);
+    }
+
+    50% {
+        box-shadow: 0 0.4cqw 0.8cqw rgba(60, 0, 0, 0.45), 0 0 2.4cqw rgba(255, 230, 160, 0.8);
+    }
+}
+
 .win.has-content.is-open .win-num::after {
     content: " ★";
     color: #b91c1c;

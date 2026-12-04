@@ -11,8 +11,15 @@
 
     /** Fenster mit eigenem Inhalt – weitere Türchen hier eintragen. */
     const CONTENT = {
-        3: { url: 'tuerchen-3.html', label: 'zum Weihnachtsrätsel' }
+        1: { letter: true, label: 'hier gab es einen Brief' },
+        2: { letter: true, label: 'hier gab es einen Brief' },
+        3: { url: 'tuerchen-3.html', label: 'zum Weihnachtsrätsel' },
+        4: { letter: true, label: 'hier gab es einen Brief' }
     };
+
+    function letterText(day) {
+        return '💌 Am ' + day + '. Dezember gab es einen Brief für dich!';
+    }
 
     /*
      * Lage der Fenster im Haus (Koordinaten der Zeichnung: 400 × 800).
@@ -167,7 +174,7 @@
         LAYOUT.forEach(function (w) {
             const b = document.createElement('button');
             b.type = 'button';
-            b.className = 'win shape-' + w.shape + (w.big ? ' big' : '') + (CONTENT[w.day] ? ' has-content' : '');
+            b.className = 'win shape-' + w.shape + (w.big ? ' big' : '') + (CONTENT[w.day] ? (CONTENT[w.day].letter ? ' has-letter' : ' has-content') : '');
             b.dataset.day = w.day;
             b.style.left = pct(w.x, 400);
             b.style.top = pct(w.y, 800);
@@ -176,7 +183,9 @@
             b.style.setProperty('--tilt', (((w.day * 37) % 7) - 3) * 0.45 + 'deg');
             b.style.setProperty('--d', -((w.day * 0.73) % 4).toFixed(2) + 's');
             b.innerHTML =
-                '<span class="win-room"><span class="elf"></span></span>' +
+                '<span class="win-room"><span class="elf"></span>' +
+                (CONTENT[w.day] && CONTENT[w.day].letter ? '<span class="win-letter" aria-hidden="true"></span>' : '') +
+                '</span>' +
                 '<span class="win-glass"></span>' +
                 '<span class="shutter l"></span><span class="shutter r"></span>' +
                 '<span class="win-num">' + w.day + '</span>' +
@@ -252,16 +261,23 @@
             updateStates();
             sparkle(b);
             setTimeout(function () { runElf(b); }, 1500);
-            if (CONTENT[day]) {
+            if (CONTENT[day] && CONTENT[day].url) {
                 setTimeout(function () { location.href = CONTENT[day].url; }, 2200);
+            } else if (CONTENT[day] && CONTENT[day].letter) {
+                setTimeout(function () { toast(letterText(day)); }, 900);
             } else {
                 toast('✨ Fenster ' + day + ' ist offen!');
             }
             return;
         }
 
-        if (CONTENT[day]) {
+        if (CONTENT[day] && CONTENT[day].url) {
             location.href = CONTENT[day].url;
+            return;
+        }
+        if (CONTENT[day] && CONTENT[day].letter) {
+            runElf(b);
+            toast(letterText(day));
             return;
         }
         runElf(b);
