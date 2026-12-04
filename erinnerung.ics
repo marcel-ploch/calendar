@@ -1,0 +1,367 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Elfenhaus//Adventskalender//DE
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Adventskalender Elfenhaus
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-1-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261201T070000
+DTEND:20261201T071500
+SUMMARY:Türchen 1 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 1 offen: https://m
+ arcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 1 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-2-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261202T070000
+DTEND:20261202T071500
+SUMMARY:Türchen 2 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 2 offen: https://m
+ arcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 2 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-3-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261203T070000
+DTEND:20261203T071500
+SUMMARY:Türchen 3 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 3 offen: https://m
+ arcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 3 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-4-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261204T070000
+DTEND:20261204T071500
+SUMMARY:Türchen 4 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 4 offen: https://m
+ arcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 4 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-5-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261205T070000
+DTEND:20261205T071500
+SUMMARY:Türchen 5 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 5 offen: https://m
+ arcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 5 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-6-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261206T070000
+DTEND:20261206T071500
+SUMMARY:Türchen 6 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 6 offen: https://m
+ arcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 6 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-7-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261207T070000
+DTEND:20261207T071500
+SUMMARY:Türchen 7 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 7 offen: https://m
+ arcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 7 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-8-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261208T070000
+DTEND:20261208T071500
+SUMMARY:Türchen 8 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 8 offen: https://m
+ arcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 8 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-9-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261209T070000
+DTEND:20261209T071500
+SUMMARY:Türchen 9 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 9 offen: https://m
+ arcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 9 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-10-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261210T070000
+DTEND:20261210T071500
+SUMMARY:Türchen 10 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 10 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 10 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-11-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261211T070000
+DTEND:20261211T071500
+SUMMARY:Türchen 11 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 11 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 11 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-12-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261212T070000
+DTEND:20261212T071500
+SUMMARY:Türchen 12 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 12 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 12 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-13-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261213T070000
+DTEND:20261213T071500
+SUMMARY:Türchen 13 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 13 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 13 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-14-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261214T070000
+DTEND:20261214T071500
+SUMMARY:Türchen 14 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 14 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 14 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-15-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261215T070000
+DTEND:20261215T071500
+SUMMARY:Türchen 15 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 15 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 15 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-16-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261216T070000
+DTEND:20261216T071500
+SUMMARY:Türchen 16 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 16 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 16 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-17-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261217T070000
+DTEND:20261217T071500
+SUMMARY:Türchen 17 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 17 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 17 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-18-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261218T070000
+DTEND:20261218T071500
+SUMMARY:Türchen 18 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 18 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 18 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-19-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261219T070000
+DTEND:20261219T071500
+SUMMARY:Türchen 19 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 19 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 19 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-20-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261220T070000
+DTEND:20261220T071500
+SUMMARY:Türchen 20 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 20 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 20 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-21-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261221T070000
+DTEND:20261221T071500
+SUMMARY:Türchen 21 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 21 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 21 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-22-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261222T070000
+DTEND:20261222T071500
+SUMMARY:Türchen 22 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 22 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 22 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-23-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261223T070000
+DTEND:20261223T071500
+SUMMARY:Türchen 23 wartet auf dich 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 23 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Türchen 23 wartet auf dich 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:elfenhaus-tuerchen-24-2026@adventskalender
+DTSTAMP:20261204T120000Z
+DTSTART:20261224T070000
+DTEND:20261224T071500
+SUMMARY:Heiligabend – das letzte Türchen wartet! 🎄
+DESCRIPTION:Guten Morgen! Im Elfenhaus ist heute Fenster 24 offen: https://
+ marcel-ploch.github.io/calendar/
+URL:https://marcel-ploch.github.io/calendar/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Heiligabend – das letzte Türchen wartet! 🎄
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -15,10 +15,10 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="house.css?v=202612041817" />
-    <link rel="stylesheet" href="install.css?v=202612041817" />
-    <link rel="stylesheet" href="lights.css?v=202612041817" />
-    <script src="install.js?v=202612041817"></script>
+    <link rel="stylesheet" href="house.css?v=202612041818" />
+    <link rel="stylesheet" href="install.css?v=202612041818" />
+    <link rel="stylesheet" href="lights.css?v=202612041818" />
+    <script src="install.js?v=202612041818"></script>
 </head>
 
 <body data-music="gesture">
@@ -109,6 +109,7 @@
                 <button id="installClose" type="button" class="install-close" aria-label="Später">✕</button>
             </div>
             <button id="installMenuBtn" type="button" class="install-menu-btn" hidden>📲 Als App auf den Home-Bildschirm</button>
+            <button id="reminderBtn" type="button" class="install-menu-btn reminder-btn">🔔 Morgens ans Türchen erinnern</button>
         </section>
     </main>
 
@@ -127,6 +128,22 @@
             </svg>
             <button type="button" class="letter-close" data-close>Brief zusammenfalten</button>
         </article>
+    </div>
+
+    <!-- Morgen-Erinnerung -->
+    <div id="reminderSheet" class="ios-guide" role="dialog" aria-modal="true" aria-labelledby="reminderTitle">
+        <div class="ios-sheet reminder-sheet">
+            <img src="assets/sprites/l-bells.webp" alt="" class="ios-icon reminder-icon" width="72" height="72" />
+            <h2 id="reminderTitle">Jeden Morgen erinnert werden</h2>
+            <p class="reminder-text">Damit kein Türchen vergessen wird, erinnert dich das Elfenhaus morgens an das neue Fenster.</p>
+            <button id="reminderPush" type="button" class="modal-btn">🔔 Benachrichtigung aktivieren</button>
+            <p class="reminder-hint">Klappt auf Android, wenn der Kalender als App installiert ist. Die genaue Uhrzeit wählt das Handy.</p>
+            <a id="reminderIcs" class="modal-btn reminder-ics" href="erinnerung.ics" download="adventskalender-erinnerung.ics">📅 In meinen Kalender eintragen</a>
+            <p class="reminder-hint">Klappt überall, auch auf dem iPhone: 24 Termine um 7:00 Uhr mit Erinnerung.</p>
+            <p id="reminderStatus" class="reminder-status" role="status" hidden></p>
+            <button id="reminderTest" type="button" class="reminder-link" hidden>Probe-Erinnerung jetzt anzeigen</button>
+            <button type="button" class="reminder-link" data-close>Schließen</button>
+        </div>
     </div>
 
     <!-- Anleitung für iPhone/iPad -->
@@ -150,8 +167,9 @@
         </div>
     </div>
 
-    <script src="music.js?v=202612041817"></script>
-    <script src="house.js?v=202612041817"></script>
+    <script src="music.js?v=202612041818"></script>
+<script src="reminder.js?v=202612041818"></script>
+        <script src="house.js?v=202612041818"></script>
 </body>
 
 </html>

@@ -1,11 +1,13 @@
 // Service Worker: Offline-Cache für Elfenhaus und Türchen
 // Strategie: erst Netz (Updates kommen sofort an), bei fehlendem Netz der Cache.
-const CACHE = 'elfenhaus-202612041817';
+const CACHE = 'elfenhaus-202612041818';
 const ASSETS = [
   './',
   './index.html',
   './house.css',
   './house.js',
+  './reminder.js',
+  './erinnerung.ics',
   './fonts/caveat-latin.woff2',
   './tuerchen-3.html',
   './tuerchen-5.html',
@@ -36,7 +38,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'elfenhaus-meta').map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });
@@ -64,5 +66,65 @@ self.addEventListener('fetch', (event) => {
           hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)
         )
       )
+  );
+});
+
+/* ---------- Morgen-Erinnerung ohne Server (Periodic Background Sync) ----------
+ * Der Browser weckt den Service Worker etwa einmal täglich (nur installierte App,
+ * Android/Chrome). Ab 6 Uhr wird einmal pro Tag an das aktuelle Türchen erinnert.
+ */
+const REMINDER_TAG = 'tuerchen-morgens';
+const META_CACHE = 'elfenhaus-meta';
+
+async function lastReminderDay() {
+  const res = await (await caches.open(META_CACHE)).match('./__letzte-erinnerung');
+  return res ? res.text() : '';
+}
+
+async function rememberReminder(key) {
+  await (await caches.open(META_CACHE)).put('./__letzte-erinnerung', new Response(key));
+}
+
+async function remindIfDue(force) {
+  const now = new Date();
+  if (now.getFullYear() !== 2026 || now.getMonth() !== 11) return;
+  const day = now.getDate();
+  if (day > 24) return;
+  if (!force && now.getHours() < 6) return;
+  const key = '2026-12-' + day;
+  if (!force && (await lastReminderDay()) === key) return;
+  await rememberReminder(key);
+  const body = day === 24
+    ? 'Heiligabend! Das letzte Fenster im Elfenhaus wartet auf dich. 🎄✨'
+    : 'Guten Morgen! ☀️ Türchen ' + day + ' im Elfenhaus wartet auf dich.';
+  await self.registration.showNotification('Adventskalender 🎄', {
+    body: body,
+    icon: './icons/icon-192.png',
+    badge: './icons/favicon-32.png',
+    tag: 'tuerchen-erinnerung',
+    renotify: true,
+    data: { url: './' }
+  });
+}
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === REMINDER_TAG) event.waitUntil(remindIfDue(false));
+});
+
+// Testnachricht aus der Seite (Knopf „Probe-Erinnerung“)
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'reminder-test') event.waitUntil(remindIfDue(true));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus();
+      }
+      return self.clients.openWindow(url);
+    })
   );
 });

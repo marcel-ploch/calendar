@@ -220,3 +220,75 @@
     font-weight: 800;
     cursor: pointer;
 }
+
+/* ---------- Morgen-Erinnerung ---------- */
+.reminder-btn {
+    margin-top: 8px;
+}
+
+.reminder-btn[hidden] {
+    display: none;
+}
+
+.reminder-sheet {
+    text-align: center;
+}
+
+.reminder-icon {
+    object-fit: contain;
+    filter: drop-shadow(0 0 10px rgba(255, 210, 120, 0.6));
+}
+
+.reminder-text {
+    margin: 0 0 14px;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: #334155;
+}
+
+.reminder-hint {
+    margin: 6px 0 14px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #64748b;
+}
+
+.reminder-ics {
+    display: block;
+    box-sizing: border-box;
+    text-decoration: none;
+    background: #b45309 !important;
+}
+
+.reminder-status {
+    margin: 4px 0 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #fee2e2;
+    color: #7f1d1d;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.reminder-status.ok {
+    background: #dcfce7;
+    color: #14532d;
+}
+
+.reminder-link {
+    display: block;
+    margin: 6px auto 0;
+    padding: 6px 10px;
+    border: 0;
+    background: none;
+    color: #64748b;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.reminder-link[hidden] {
+    display: none;
+}
