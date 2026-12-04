@@ -284,16 +284,9 @@
         const board = document.querySelector('.advent-board');
         if (board) {
             img('l-garland-a', 'board-garland garland-glow', board);
-            img('l-lantern-hang', 'board-lantern left lantern-glow', board);
-            img('l-lantern-hang', 'board-lantern right lantern-glow', board);
         }
         const face = document.querySelector('.door-face');
         if (face) img('l-wreath', 'door-wreath', face);
-        const overlay = document.getElementById('doorOverlay');
-        if (overlay) {
-            img('ltree-c', 'overlay-tree left tree-glow', overlay);
-            img('ltree-e', 'overlay-tree right tree-glow', overlay);
-        }
         // Rätsel-Seite: Lichterkette im Kopf statt der gezeichneten
         const head = document.querySelector('.top');
         const lights = document.getElementById('lights');

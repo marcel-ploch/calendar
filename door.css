@@ -479,9 +479,9 @@
 /* ---------- Licht-Deko (Sprites aus dem Licht-Bogen, siehe effects.js decorate()) ---------- */
 .board-garland {
     position: absolute;
-    left: 10%;
-    top: 30px;
-    width: 80%;
+    left: 14%;
+    top: -80px; /* über dem Kalenderblatt – die aufschwingende Tür bleibt darunter */
+    width: 72%;
     height: auto;
     z-index: 3;
 }
@@ -561,4 +561,9 @@
     .board-lantern {
         animation: none !important;
     }
+}
+
+/* Platz für die Lichterkette zwischen Titel und Kalenderblatt */
+.advent-board:has(.board-garland) {
+    margin-top: 58px;
 }
