@@ -14,8 +14,39 @@
         1: { letter: true, label: 'hier gab es einen Brief' },
         2: { letter: true, label: 'hier gab es einen Brief' },
         3: { url: 'tuerchen-3.html', label: 'zum Weihnachtsrätsel' },
-        4: { letter: true, label: 'hier gab es einen Brief' }
+        4: {
+            letter: true,
+            label: 'Brief mit Gedicht lesen',
+            poem: [
+                'Vier Kerzen, kalte Luft vorm Fenster,',
+                'ein Hauch von Zimt und Tannenschein –',
+                'mit dir ist Ruhe, Zartheit, Wohlbefinden,',
+                'kurz genießen, träumen, ganz allein im Sein.'
+            ]
+        }
     };
+
+    /* ---------- Handgeschriebener Brief ---------- */
+    function showLetter(day) {
+        const box = document.getElementById('letter');
+        const poem = document.getElementById('letterPoem');
+        document.getElementById('letterDate').textContent = day + '. Dezember';
+        poem.innerHTML = '';
+        CONTENT[day].poem.forEach(function (line, i) {
+            const span = document.createElement('span');
+            span.className = 'letter-line';
+            span.textContent = line;
+            span.style.animationDelay = (0.7 + i * 1.5) + 's';
+            span.style.setProperty('--tilt', (i % 2 ? 0.6 : -0.5) + 'deg');
+            poem.appendChild(span);
+        });
+        box.classList.add('open');
+        box.querySelector('.letter-close').focus({ preventScroll: true });
+    }
+
+    function hideLetter() {
+        document.getElementById('letter').classList.remove('open');
+    }
 
     function letterText(day) {
         return '💌 Am ' + day + '. Dezember gab es einen Brief für dich!';
@@ -263,6 +294,8 @@
             setTimeout(function () { runElf(b); }, 1500);
             if (CONTENT[day] && CONTENT[day].url) {
                 setTimeout(function () { location.href = CONTENT[day].url; }, 2200);
+            } else if (CONTENT[day] && CONTENT[day].poem) {
+                setTimeout(function () { showLetter(day); }, 1700);
             } else if (CONTENT[day] && CONTENT[day].letter) {
                 setTimeout(function () { toast(letterText(day)); }, 900);
             } else {
@@ -273,6 +306,11 @@
 
         if (CONTENT[day] && CONTENT[day].url) {
             location.href = CONTENT[day].url;
+            return;
+        }
+        if (CONTENT[day] && CONTENT[day].poem) {
+            runElf(b);
+            showLetter(day);
             return;
         }
         if (CONTENT[day] && CONTENT[day].letter) {
@@ -443,6 +481,11 @@
         buildWindows();
         updateStates();
         scheduleElves();
+        const letter = document.getElementById('letter');
+        letter.addEventListener('click', function (e) {
+            if (e.target === letter || e.target.closest('[data-close]')) hideLetter();
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideLetter(); });
         // um Mitternacht das nächste Fenster freigeben
         setInterval(function () { if (currentDay() !== today) updateStates(); }, 30000);
         document.addEventListener('visibilitychange', function () {

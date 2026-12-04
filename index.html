@@ -253,6 +253,19 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+    <!-- Handgeschriebener Brief (z. B. Fenster 4) -->
+    <div id="letter" class="letter-backdrop" role="dialog" aria-modal="true" aria-labelledby="letterDate">
+        <article class="letter-paper">
+            <span class="letter-tape" aria-hidden="true"></span>
+            <p id="letterDate" class="letter-date">4. Dezember</p>
+            <p id="letterPoem" class="letter-poem"></p>
+            <svg class="letter-heart" viewBox="0 0 60 40" aria-hidden="true">
+                <path d="M30 34 C10 22 6 10 15 6 C22 3 28 9 30 14 C32 9 38 3 45 6 C54 10 50 22 30 34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <button type="button" class="letter-close" data-close>Brief zusammenfalten</button>
+        </article>
+    </div>
+
     <!-- Anleitung für iPhone/iPad -->
     <div id="iosGuide" class="ios-guide" role="dialog" aria-modal="true" aria-labelledby="iosGuideTitle">
         <div class="ios-sheet">
