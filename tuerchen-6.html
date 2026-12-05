@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Türchen 6 – Wo stecken die Elfen?</title>
+    <meta name="description" content="Adventskalender Türchen 6: Finde die fünf Elfen im großen Wimmelbild." />
+    <meta name="theme-color" content="#0b1f17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Advent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="door.css?v=202612051453" />
+    <link rel="stylesheet" href="lights.css?v=202612051453" />
+    <link rel="stylesheet" href="styles.css?v=202612051453" />
+    <link rel="stylesheet" href="find.css?v=202612051453" />
+</head>
+
+<body data-door="6" data-selfcheck="#findList .target">
+    <div id="snowContainer" aria-hidden="true"></div>
+
+    <!-- Adventskalender: Türchen 6 öffnen -->
+    <div id="doorOverlay" class="door-overlay">
+        <h2 class="door-intro-title">Adventskalender</h2>
+        <div class="advent-board">
+            <div class="advent-board-head">DEZEMBER</div>
+            <div id="doorFrame" class="door-frame">
+                <div class="door-inside" aria-hidden="true">
+                    <!-- Lupe über einer Elfenmütze -->
+                    <svg class="door-inside-icon" viewBox="0 0 100 100">
+                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#e8eef6" stroke="#b45309" stroke-width="3" />
+                        <path d="M30 62 L50 22 L70 62 Z" fill="#15803d" />
+                        <rect x="27" y="60" width="46" height="9" rx="4" fill="#b91c1c" />
+                        <circle cx="50" cy="20" r="5" fill="#fde047" />
+                        <circle cx="58" cy="48" r="20" fill="rgba(186, 230, 253, 0.45)" stroke="#78350f" stroke-width="6" />
+                        <path d="M72 62 L86 78" stroke="#78350f" stroke-width="9" stroke-linecap="round" />
+                    </svg>
+                    <div class="door-inside-text">Wo stecken die Elfen?</div>
+                </div>
+                <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 6 öffnen">
+                    <span class="door-face">
+                        <span class="door-number">6</span>
+                        <span class="door-star" aria-hidden="true">⭐</span>
+                        <span class="door-knob" aria-hidden="true"></span>
+                        <span class="door-padlock" aria-hidden="true">🔒</span>
+                    </span>
+                    <span class="door-back" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+        <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+        <div id="doorLock" class="door-lock" role="status" aria-live="polite">
+            <strong>🔒 Noch ein bisschen Geduld!</strong>
+            <span>Dieses Türchen darf erst am <b>6. Dezember</b> geöffnet werden.</span>
+            <span id="doorCountdown" class="door-countdown"></span>
+        </div>
+    </div>
+
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+    <a href="./" class="home-link" aria-label="Zurück zum Elfenhaus">🏠</a>
+    <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik ausschalten" aria-pressed="true">🔊</button>
+
+    <div class="find-page">
+        <header class="find-head">
+            <h1>Türchen 6<small>Wo stecken die Elfen?</small></h1>
+        </header>
+
+        <!-- Wimmelbild: verschieben und mit zwei Fingern zoomen -->
+        <div id="viewer" class="viewer" aria-label="Wimmelbild – tippe auf eine gesuchte Elfe">
+            <div id="stage" class="stage">
+                <img id="scene" src="assets/wimmelbild-6.webp" width="1086" height="1448" alt="Großes Wimmelbild vom Nordpol mit vielen Elfen" draggable="false" />
+                <div id="marks" class="marks"></div>
+            </div>
+            <div class="zoom-btns">
+                <button id="zoomIn" type="button" aria-label="Vergrößern">＋</button>
+                <button id="zoomOut" type="button" aria-label="Verkleinern">－</button>
+            </div>
+            <div id="viewerHint" class="viewer-hint">🔍 Zum Vergrößern zwei Finger auseinanderziehen</div>
+        </div>
+
+        <!-- Suchliste -->
+        <section class="find-bar" aria-label="Gesuchte Elfen">
+            <div class="find-progress"><span id="foundCount">0</span> / 5 gefunden</div>
+            <ul id="findList" class="find-list"></ul>
+            <div class="find-actions">
+                <button id="hintBtn" type="button" class="foot-btn">💡 Tipp</button>
+                <button id="resetBtn" type="button" class="foot-btn">↺ Neu suchen</button>
+            </div>
+        </section>
+    </div>
+
+    <div id="findToast" class="game-toast" role="status" aria-live="polite"></div>
+
+    <!-- Alle gefunden -->
+    <div id="winModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+        <div class="modal-card">
+            <div class="modal-emoji modal-sprites"><img class="lantern-glow" src="assets/sprites/l-bells.webp" alt="" /><img src="assets/sprites/xelf.webp" alt="" /><img class="lantern-glow" src="assets/sprites/l-star.webp" alt="" /></div>
+            <h2 id="winTitle" class="modal-title">Alle Elfen gefunden!</h2>
+            <p class="modal-text">Mira, Lotte, Bruno, Pip und Fridolin sind wieder beisammen – die Werkstatt kann weiterarbeiten. Du hast Adleraugen! 🦅✨</p>
+            <button id="winCloseBtn" type="button" class="modal-btn">Bild weiter ansehen</button>
+            <button id="winHomeBtn" type="button" class="modal-btn secondary win-home">🏠 Zum Elfenhaus</button>
+        </div>
+    </div>
+
+    <script src="music.js?v=202612051453"></script>
+    <script src="effects.js?v=202612051453"></script>
+    <script src="find.js?v=202612051453"></script>
+    <script>
+        /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
+           altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und
+           Speicher leeren und neu laden. */
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var sel = document.body.getAttribute('data-selfcheck');
+                if (!sel || document.querySelector(sel)) return;
+                var key = 'selbstheilung_' + location.pathname;
+                try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+                var jobs = [];
+                if ('serviceWorker' in navigator) {
+                    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+                    }));
+                }
+                if (window.caches) {
+                    jobs.push(caches.keys().then(function (ks) {
+                        return Promise.all(ks.filter(function (k) { return k !== 'elfenhaus-meta'; }).map(function (k) { return caches.delete(k); }));
+                    }));
+                }
+                Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+            }, 2500);
+        });
+    </script>
+</body>
+
+</html>
