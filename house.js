@@ -16,6 +16,7 @@
         3: { url: 'tuerchen-3.html', label: 'zum Weihnachtsrätsel' },
         5: { url: 'tuerchen-5.html', label: 'zum Geschenke-Verlade-Spiel' },
         6: { url: 'tuerchen-6.html', label: 'zum Elfen-Suchbild' },
+        8: { url: 'tuerchen-8.html', label: 'zur Wortschlange' },
         4: {
             letter: true,
             label: 'Brief mit Gedicht lesen',

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Türchen 8 – Wortschlange</title>
+    <meta name="description" content="Adventskalender Türchen 8: Finde die Weihnachtswörter, die sich durch das Buchstabengitter schlängeln." />
+    <meta name="theme-color" content="#0b1f17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Advent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="door.css?v=202612072300" />
+    <link rel="stylesheet" href="lights.css?v=202612072300" />
+    <link rel="stylesheet" href="styles.css?v=202612072300" />
+    <link rel="stylesheet" href="snake.css?v=202612072300" />
+</head>
+
+<body data-door="8" data-selfcheck="#grid8 .cell">
+    <div id="snowContainer" aria-hidden="true"></div>
+
+    <!-- Adventskalender: Türchen 8 öffnen -->
+    <div id="doorOverlay" class="door-overlay">
+        <h2 class="door-intro-title">Adventskalender</h2>
+        <div class="advent-board">
+            <div class="advent-board-head">DEZEMBER</div>
+            <div id="doorFrame" class="door-frame">
+                <div class="door-inside" aria-hidden="true">
+                    <!-- Buchstabengitter mit Schlange -->
+                    <svg class="door-inside-icon" viewBox="0 0 100 100">
+                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#fcf9f2" stroke="#b45309" stroke-width="3" />
+                        <g font-family="Georgia, serif" font-weight="800" font-size="15" text-anchor="middle" fill="#14532d">
+                            <text x="22" y="30">L</text><text x="50" y="30">I</text><text x="78" y="30">★</text>
+                            <text x="22" y="58">R</text><text x="50" y="58">E</text><text x="78" y="58">B</text>
+                            <text x="22" y="86">U</text><text x="50" y="86">H</text><text x="78" y="86">E</text>
+                        </g>
+                        <polyline points="22,25 50,25 50,53 78,53 78,81" fill="none" stroke="#dc2626" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".45" />
+                    </svg>
+                    <div class="door-inside-text">Die Wortschlange!</div>
+                </div>
+                <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 8 öffnen">
+                    <span class="door-face">
+                        <span class="door-number">8</span>
+                        <span class="door-star" aria-hidden="true">⭐</span>
+                        <span class="door-knob" aria-hidden="true"></span>
+                        <span class="door-padlock" aria-hidden="true">🔒</span>
+                    </span>
+                    <span class="door-back" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+        <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+        <div id="doorLock" class="door-lock" role="status" aria-live="polite">
+            <strong>🔒 Noch ein bisschen Geduld!</strong>
+            <span>Dieses Türchen darf erst am <b>8. Dezember</b> geöffnet werden.</span>
+            <span id="doorCountdown" class="door-countdown"></span>
+        </div>
+    </div>
+
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+    <a href="./" class="home-link" aria-label="Zurück zum Elfenhaus">🏠</a>
+    <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik ausschalten" aria-pressed="true">🔊</button>
+
+    <div class="snake-page">
+        <header class="snake-head">
+            <h1>Türchen 8<small>Die Wortschlange</small></h1>
+            <p class="snake-intro">Fahr mit dem Finger über die Buchstaben – die Wörter schlängeln sich auch um die Ecke und schräg.</p>
+        </header>
+
+        <ul id="wordList" class="word-list" aria-label="Gesuchte Wörter"></ul>
+
+        <div class="board8-wrap">
+            <img class="board8-garland garland-glow" src="assets/sprites/l-garland-c.webp" alt="" aria-hidden="true" />
+            <div id="board8" class="board8">
+                <svg id="paths8" class="paths8" aria-hidden="true"></svg>
+                <div id="grid8" class="grid8" role="grid" aria-label="Buchstabengitter"></div>
+            </div>
+        </div>
+
+        <div id="current" class="current" aria-live="polite">&nbsp;</div>
+
+        <div class="snake-actions">
+            <button id="hintBtn8" type="button" class="snake-btn">💡 Tipp</button>
+            <button id="resetBtn8" type="button" class="snake-btn">↺ Neu</button>
+        </div>
+    </div>
+
+    <div id="snakeToast" class="snake-toast" role="status" aria-live="polite"></div>
+
+    <!-- Alle gefunden -->
+    <div id="winModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+        <div class="modal-card">
+            <div class="modal-emoji modal-sprites"><img class="lantern-glow" src="assets/sprites/l-star.webp" alt="" /><img class="tree-glow" src="assets/sprites/ltree-c.webp" alt="" /><img class="lantern-glow" src="assets/sprites/l-bells.webp" alt="" /></div>
+            <h2 id="winTitle" class="modal-title">Alle Wörter gefunden!</h2>
+            <p class="modal-text">Liebe, Ruhe, Besinnlichkeit, ein schönes Fest und ganz viel Nähe – genau das wünsche ich dir für die Weihnachtszeit. ❤️</p>
+            <div class="modal-words"><span>LIEBE</span><span>RUHE</span><span>NÄHE</span></div>
+            <button id="winCloseBtn8" type="button" class="modal-btn">Gitter ansehen</button>
+            <button id="winHomeBtn8" type="button" class="modal-btn secondary win-home8">🏠 Zum Elfenhaus</button>
+        </div>
+    </div>
+
+    <script src="music.js?v=202612072300"></script>
+    <script src="effects.js?v=202612072300"></script>
+    <script src="snake.js?v=202612072300"></script>
+    <script>
+        /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
+           altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und
+           Speicher leeren und neu laden. */
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var sel = document.body.getAttribute('data-selfcheck');
+                if (!sel || document.querySelector(sel)) return;
+                var key = 'selbstheilung_' + location.pathname;
+                try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+                var jobs = [];
+                if ('serviceWorker' in navigator) {
+                    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+                    }));
+                }
+                if (window.caches) {
+                    jobs.push(caches.keys().then(function (ks) {
+                        return Promise.all(ks.filter(function (k) { return k !== 'elfenhaus-meta'; }).map(function (k) { return caches.delete(k); }));
+                    }));
+                }
+                Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+            }, 2500);
+        });
+    </script>
+</body>
+
+</html>
