@@ -21,6 +21,9 @@ const MAX_ELVES = 150;
 const MAX_ENEMIES = 320;
 const MAX_SHOTS = 320;
 const BEST_KEY = 'tuerchen11_rekord';
+const PANEL_GAP = 1.5;          // Abstand der +1-Felder im Dauerstrom links
+const MINI_AT = 20;            // Sekunde, in der der Mini-Grinch kommt
+const MINI_HP = 260;
 
 const GIFTS = [
     { name: 'Spielzeugauto', icon: '🚗', dmg: 1, color: 0xef4444 },
@@ -453,6 +456,10 @@ function makeGrinch() {
     return g;
 }
 const grinchMesh = makeGrinch();
+grinchMesh.scale.setScalar(1.45);
+const miniMesh = makeGrinch();          // Platzhalter für den Mini-Grinch
+miniMesh.scale.setScalar(0.85);
+miniMesh.visible = false;
 
 /* ------------------------------------------------------------------ Figuren aus Sprite-Sheets (tools/cut_runner.py)
    Flache Bilder, die immer zur Kamera zeigen. Bis sie geladen sind (oder falls sie fehlen), bleiben die
@@ -502,13 +509,17 @@ const elfSprites = { ready: 0, meshes: [] };
 });
 
 // Grinch: 4 Laufbilder + 4 Posen (brüllen, erschrocken, Herz, winken)
-const grPlane = figurePlane(5.2);
+const grPlane = figurePlane(7.6);
 const grinchSprite = { ready: 0 };
 grinchSprite.walk = stripFrames('grinch-walk', 4, function () { grinchSprite.ready++; });
 grinchSprite.poses = stripFrames('grinch-poses', 4, function () { grinchSprite.ready++; });
 grinchSprite.mesh = new THREE.Mesh(grPlane, new THREE.MeshBasicMaterial({ map: grinchSprite.walk[0], alphaTest: 0.4 }));
 grinchSprite.mesh.visible = false;
 scene.add(grinchSprite.mesh);
+// Mini-Grinch: dieselben Bilder, kleiner
+const miniSprite = new THREE.Mesh(figurePlane(4.3), new THREE.MeshBasicMaterial({ map: grinchSprite.walk[0], alphaTest: 0.4 }));
+miniSprite.visible = false;
+scene.add(miniSprite);
 
 // Familien: pro Figur 4 Laufbilder. Großeltern nutzen Mutter/Vater, bis ihr Sheet da ist.
 const FAM_SPRITES = { girl: 1.75, boy: 1.85, mother: 2.5, father: 2.6, grandma: 2.35, grandpa: 2.5 };
@@ -689,9 +700,10 @@ let elves = START_ELVES;
 let tier = 0;
 let px = 0, targetX = 0;       // Truppmitte
 let happy = 0;
-let shotsAcc = 0, spawnAcc = 0, nextRow = 1, nextBlock = 5.5, blockCount = 0;
+let shotsAcc = 0, spawnAcc = 0, nextBlock = 5.5, blockCount = 0;
 let enemies = [], shots = [], panels = [], blocks = [], elfSlots = [];
 let grinch = null;
+let mini = null, miniDone = false, panelDist = 0;
 let shake = 0;
 let roadScroll = 0;
 
@@ -699,11 +711,15 @@ function crowdRadius(n) { return 0.36 * Math.sqrt(Math.max(1, n)) + 0.2; }
 
 function reset() {
     time = 0; elves = START_ELVES; tier = 0; px = 0; targetX = 0; happy = 0;
-    shotsAcc = 0; spawnAcc = 0; nextRow = 1; nextBlock = 5.5; blockCount = 0;
+    shotsAcc = 0; spawnAcc = 0; nextBlock = 5.5; blockCount = 0;
     enemies = []; shots = []; panels = [];
     blocks.forEach(function (b) { world.remove(b.group); });
     blocks = [];
     grinch = null; grinchMesh.visible = false; grinchSprite.mesh.visible = false;
+    mini = null; miniDone = false; miniMesh.visible = false; miniSprite.visible = false;
+    // +1-Strom von Anfang an bis kurz vor den Trupp
+    panelDist = 0;
+    for (let z = -6; z > SPAWN_Z; z -= PANEL_GAP) panels.push({ z: z, pop: 0 });
     grinchMesh.userData.heart.scale.set(0.01, 0.01, 1);
     sparks.clear(); hearts.clear(); puffs.clear();
     elfSlots = [];
@@ -818,7 +834,7 @@ function spawnFamily(type, x, z) {
 }
 
 // „Wünsche“ pro Sekunde auf der rechten Spur – steigt über die Minute an
-function wishRate(t) { return 1.6 + t * 0.4 + Math.pow(t / 60, 2) * 14; }
+function wishRate(t) { return 7 + t * 0.6 + Math.pow(t / 60, 2) * 18; }
 
 function spawnFamilies(dt, rate) {
     spawnAcc += rate * dt;
@@ -826,7 +842,9 @@ function spawnFamilies(dt, rate) {
         // eine Reihe mit drei Personen nebeneinander – eine dichte Menschenmenge
         let cost = 0;
         const z = SPAWN_Z - Math.random() * 1.5;
+        const busy = (mini && mini.hp > 0 && Math.abs(mini.z - z) < 2.5) || (grinch && grinch.hp > 0 && Math.abs(grinch.z - z) < 3.5);
         for (let k = 0; k < 3; k++) {
+            if (busy && k === 1) continue;     // Platz für den Grinch in der Menge
             const r = Math.random();
             let type = 'kind';
             if (time > 8 && r < 0.22) type = 'eltern';
@@ -838,9 +856,15 @@ function spawnFamilies(dt, rate) {
     }
 }
 
-function spawnRow() {
-    const n = Math.min(40, 12 + Math.floor(time / 5));
-    for (let k = 0; k < n; k++) panels.push({ z: SPAWN_Z - k * 1.5, pop: 0 });
+function spawnMini() {
+    mini = { x: (LANE + ROAD) / 2, z: SPAWN_Z, hp: MINI_HP, max: MINI_HP, speed: 1.3, flash: 0, bite: 0, roar: 1.2, wonT: 0, label: numberLabel() };
+    mini.label.draw(MINI_HP);
+    mini.shown = MINI_HP;
+    miniLabel.material.map = mini.label.tex;
+    miniLabel.visible = true;
+    miniMesh.visible = grinchSprite.ready !== 2;
+    toast('😼 Ein Mini-Grinch!');
+    sound('boss');
 }
 
 function spawnBlock() {
@@ -960,12 +984,16 @@ function step(dt, t) {
         time += dt;
         if (state === 'run') {
             spawnFamilies(dt, wishRate(time));
-            if (time >= nextRow && time < SURVIVE - 6) { spawnRow(); nextRow += 9; }
+            if (!mini && !miniDone && time >= MINI_AT) spawnMini();
             if (time >= nextBlock && time < SURVIVE - 8) { spawnBlock(); nextBlock += 9; }
             if (time >= SURVIVE) startBoss();
         } else if (grinch && grinch.hp > 0) {
-            spawnFamilies(dt, 5);
+            spawnFamilies(dt, 10);           // der Grinch kommt mitten in der Menge
         }
+
+        // +1-Felder kommen links ohne Pause
+        panelDist += speed * dt;
+        while (panelDist >= PANEL_GAP) { panelDist -= PANEL_GAP; panels.push({ z: SPAWN_Z, pop: 0 }); }
 
         // Geschenke werfen – je mehr Elfen, desto mehr Geschenke
         const rate = Math.min(3 + elves * 0.4, 40);
@@ -1039,8 +1067,17 @@ function step(dt, t) {
                 }
             }
         }
+        // Mini-Grinch
+        if (!hit && mini && mini.hp > 0 && mini.z < z0 + 1.2 && mini.z > s.z - 1.2 && Math.abs(s.x - mini.x) < 1.4) {
+            mini.hp -= gift.dmg;
+            stat.mini = (stat.mini || 0) + 1;
+            mini.flash = 0.08;
+            hit = true;
+            sparks.add(s.x, 1 + Math.random() * 1.5, mini.z + 0.6, gift.color, 2, 2, 1.5);
+            if (mini.hp <= 0) beatMini();
+        }
         // Grinch
-        if (!hit && grinch && grinch.hp > 0 && grinch.z < z0 + 1.4 && grinch.z > s.z - 1.4 && Math.abs(s.x - grinch.x) < 1.7) {
+        if (!hit && grinch && grinch.hp > 0 && grinch.z < z0 + 1.8 && grinch.z > s.z - 1.8 && Math.abs(s.x - grinch.x) < 2.3) {
             grinch.hp -= gift.dmg;
             stat.grinch++;
             grinch.flash = 0.08;
@@ -1125,12 +1162,15 @@ function step(dt, t) {
         if (en.z > 12) enemies.splice(i, 1);
     }
 
+    // Mini-Grinch
+    if (mini) updateMini(dt, t, speed, running);
+
     // Grinch
     if (grinch) {
         grinch.flash = Math.max(0, grinch.flash - dt);
         if (state === 'boss') {
-            grinch.z = Math.min(-1.6, grinch.z + grinch.speed * dt);
-            if (grinch.z >= -1.65) {
+            grinch.z = Math.min(-2.4, grinch.z + grinch.speed * dt);
+            if (grinch.z >= -2.45) {
                 grinch.bite += dt;
                 if (grinch.bite > 0.4) { grinch.bite = 0; loseElves(3, grinch.x, grinch.z); }
             }
@@ -1299,6 +1339,59 @@ function startGame() {
     updateHud();
 }
 
+const miniLabel = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+miniLabel.visible = false;
+scene.add(miniLabel);
+
+function beatMini() {
+    mini.hp = 0;
+    miniDone = true;
+    happy++;
+    const bonus = Math.min(10, MAX_ELVES - elves);
+    elves += bonus;
+    hearts.add(mini.x, 2.5, mini.z, 0xffffff, 3, 0.8, 2.5);
+    toast('💚 Mini-Grinch beschenkt! +10 Elfen');
+    sound('magic');
+}
+
+function updateMini(dt, t, speed, running) {
+    mini.flash = Math.max(0, mini.flash - dt);
+    mini.roar = Math.max(0, mini.roar - dt);
+    if (mini.hp > 0) {
+        if (running) {
+            mini.z = Math.min(-1.8, mini.z + (speed + mini.speed) * dt);   // läuft mitten in der Menge mit
+            if (mini.z >= -1.85) {
+                mini.bite += dt;
+                if (mini.bite > 0.5) { mini.bite = 0; loseElves(2, mini.x, mini.z); }
+            }
+        }
+        if (Math.ceil(mini.hp) !== mini.shown) { mini.shown = Math.ceil(mini.hp); mini.label.draw(mini.shown); }
+    } else {
+        // beschenkt: winkt und zieht ab
+        mini.wonT += dt;
+        mini.z += speed * dt * 0.6;
+        mini.x += dt * 2;
+        if (mini.wonT > 2.4 || !running) { mini = null; miniMesh.visible = false; miniSprite.visible = false; miniLabel.visible = false; return; }
+    }
+    miniLabel.visible = mini.hp > 0;
+    miniLabel.position.set(mini.x, 4.9, mini.z);
+    miniLabel.quaternion.copy(camera.quaternion);
+    if (grinchSprite.ready === 2) {
+        miniMesh.visible = false;
+        miniSprite.visible = true;
+        miniSprite.position.set(mini.x, mini.hp > 0 ? 0 : Math.abs(Math.sin(mini.wonT * 8)) * 0.4, mini.z);
+        miniSprite.quaternion.copy(camera.quaternion);
+        let tex;
+        if (mini.hp <= 0) tex = grinchSprite.poses[mini.wonT > 1.2 ? 3 : 2];
+        else if (mini.roar > 0 || mini.bite > 0.25) tex = grinchSprite.poses[0];
+        else tex = grinchSprite.walk[Math.floor(t * 7) % 4];
+        miniSprite.material.map = tex;
+        miniSprite.material.color.setHex(mini.flash > 0 ? 0xffe4e4 : 0xffffff);
+    } else {
+        miniMesh.position.set(mini.x, Math.abs(Math.sin(t * 6)) * 0.15, mini.z);
+    }
+}
+
 function startBoss() {
     state = 'boss';
     const hp = 2200;                     // fester Wert – die Stärke kommt aus Elfen und Geschenk
@@ -1361,7 +1454,7 @@ window.__runner = {
     get panels() { return panels.length; },
     get panelZ() { const p = panels.filter(function (q) { return !q.pop; }); return p.length ? Math.max.apply(null, p.map(function (q) { return q.z; })) : null; },
     get panelTail() { const p = panels.filter(function (q) { return !q.pop; }); return p.length ? Math.min.apply(null, p.map(function (q) { return q.z; })) : null; },
-    get grinch() { return grinch; },
+    get grinch() { return grinch; }, get mini() { return mini && { z: mini.z, hp: mini.hp }; }, get miniDone() { return miniDone; },
     get frames() { return frames; }, set turbo(v) { turbo = v; }, stat: stat,
     start: startGame, setX: function (x) { targetX = clampX(x); }
 };
