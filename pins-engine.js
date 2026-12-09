@@ -25,71 +25,6 @@
 
     const LEVELS = [
         {
-            name: 'Der erste Zug',
-            intro: 'Zieh die Zuckerstangen in der richtigen Reihenfolge – sonst rollen die Geschenke ins Feuer!',
-            need: 0.75,
-            walls: [
-                [25, 18, 25, 62], [55, 18, 55, 62],             // Geschenk-Kammer
-                [60, 102, 60, 122], [60, 122, 94, 122], [94, 102, 94, 122] // Kamin
-            ].concat([[6, 112, 36, 144], [56, 128, 64, 144]]),
-            pins: [
-                { id: 'A', a: [27, 62], b: [66, 62], head: 'b' },
-                { id: 'B', a: [12, 80], b: [72, 99], head: 'a' }
-            ],
-            fills: [{ type: 'gift', rect: [27, 22, 53, 60], n: 44 }],
-            fire: { rect: [60, 100, 94, 122] },
-            shredder: null,
-            sack: SACK,
-            solution: 'B, dann A'
-        },
-        {
-            name: 'Schnee hilft',
-            intro: 'Das Kaminfeuer versperrt den Weg. Schneebälle können es löschen …',
-            need: 0.75,
-            walls: [
-                [10, 14, 10, 58], [40, 14, 40, 58],             // Geschenke links
-                [60, 14, 60, 58], [90, 14, 90, 58],             // Schnee rechts
-                [4, 64, 44, 86], [96, 64, 56, 86],              // Trichter zur Mitte
-                [44, 86, 44, 128], [56, 86, 56, 128],           // Kanal mit Feuer
-                [30, 128, 44, 128], [56, 128, 70, 128]
-            ].concat([[30, 128, 38, 144], [70, 128, 62, 144]]),
-            pins: [
-                { id: 'G', a: [4, 58], b: [42, 58], head: 'a' },
-                { id: 'S', a: [58, 58], b: [96, 58], head: 'b' }
-            ],
-            fills: [
-                { type: 'gift', rect: [12, 18, 38, 56], n: 46 },
-                { type: 'snow', rect: [62, 26, 88, 56], n: 26 }
-            ],
-            fire: { rect: [44, 100, 56, 114] },
-            shredder: null,
-            sack: SACK,
-            solution: 'S, dann G'
-        },
-        {
-            name: 'Kohle raus!',
-            intro: 'Unter den Geschenken liegt Kohle. Die gehört in den Schredder – nicht in den Sack!',
-            need: 0.75,
-            walls: [
-                [30, 12, 30, 76], [62, 12, 62, 52],             // Kammer, rechts unten ein Tor
-                [63, 78, 90, 94], [96, 84, 96, 108],            // Rutsche zum Schredder
-                [72, 108, 96, 108]
-            ].concat(FUNNEL),
-            pins: [
-                { id: 'A', a: [24, 66], b: [66, 76], head: 'a' },   // schräger Boden (nach rechts)
-                { id: 'C', a: [24, 46], b: [66, 46], head: 'a' },   // Zwischenboden unter den Geschenken
-                { id: 'B', a: [62, 50], b: [62, 76], head: 'a' }    // Tor rechts unten
-            ],
-            fills: [
-                { type: 'gift', rect: [32, 14, 60, 44], n: 40 },
-                { type: 'coal', rect: [32, 50, 60, 64], n: 20 }
-            ],
-            fire: null,
-            shredder: { rect: [72, 90, 96, 108] },
-            sack: SACK,
-            solution: 'B, dann A, dann C'
-        },
-        {
             name: 'Zwei Wege',
             intro: 'Eine Weiche, ein Schredder und ein Feuer – welche Stange zuerst?',
             need: 0.7,
@@ -115,6 +50,59 @@
             shredder: { rect: [72, 96, 98, 112] },
             sack: SACK,
             solution: 'S, W, dann G'
+        },
+        {
+            name: 'Kohle raus!',
+            intro: 'Unter den Geschenken liegt Kohle. Die gehört in den Schredder – nicht in den Sack!',
+            need: 0.75,
+            walls: [
+                [30, 12, 30, 76], [62, 12, 62, 52],             // Kammer, rechts unten ein Tor
+                [63, 78, 90, 94], [96, 84, 96, 108],            // Rutsche zum Schredder
+                [72, 108, 96, 108]
+            ].concat(FUNNEL),
+            pins: [
+                { id: 'A', a: [24, 66], b: [66, 76], head: 'a' },   // schräger Boden (nach rechts)
+                { id: 'C', a: [24, 46], b: [66, 46], head: 'a' },   // Zwischenboden unter den Geschenken
+                { id: 'B', a: [62, 50], b: [62, 76], head: 'a' }    // Tor rechts unten
+            ],
+            fills: [
+                { type: 'gift', rect: [32, 14, 60, 44], n: 40 },
+                { type: 'coal', rect: [32, 50, 60, 64], n: 20 }
+            ],
+            fire: null,
+            shredder: { rect: [72, 90, 96, 108] },
+            sack: SACK,
+            solution: 'B, dann A, dann C'
+        },
+        {
+            name: 'Über Kreuz',
+            intro: 'Zwei Stangen liegen übereinander – die untere klemmt, bis die obere draußen ist.',
+            need: 0.7,
+            walls: [
+                [38, 8, 38, 46], [62, 8, 62, 46],               // Kammer Mitte (Geschenke oben, Kohle unten)
+                [6, 4, 6, 30], [26, 4, 26, 30],                 // Schnee links oben
+                [4, 36, 31, 52],                                // Rutsche vom Schnee zur Kreuzung
+                [2, 78, 44, 92], [62, 78, 56, 92],               // Trichter in den Kanal
+                [44, 92, 44, 126], [56, 92, 56, 126],            // Kanal mit Feuer
+                [36, 126, 44, 126], [56, 126, 64, 126],
+                [36, 126, 36, 144], [64, 126, 64, 144],
+                [96, 60, 96, 98], [62, 98, 96, 98]               // Schredder-Schacht rechts
+            ],
+            pins: [
+                { id: 'F', a: [34, 40], b: [66, 40], head: 'a' },               // Boden unter den Geschenken
+                { id: 'P', a: [32, 54], b: [68, 74], head: 'a' },               // fällt nach rechts ab
+                { id: 'Q', a: [68, 54], b: [32, 74], head: 'a', over: ['P'] },  // liegt über P
+                { id: 'S', a: [2, 32], b: [30, 32], head: 'a' }
+            ],
+            fills: [
+                { type: 'gift', rect: [40, 10, 60, 38], n: 40 },
+                { type: 'coal', rect: [42, 44, 58, 58], n: 12 },
+                { type: 'snow', rect: [8, 8, 24, 30], n: 20 }
+            ],
+            fire: { rect: [44, 102, 56, 116] },
+            shredder: { rect: [64, 80, 94, 98] },
+            sack: SACK,
+            solution: 'Q, P, S, dann F'
         },
         {
             name: 'Alle Bereiche',
@@ -145,6 +133,38 @@
             shredder: null,
             sack: SACK,
             solution: 'K, dann S, dann G1 und G2'
+        },
+        {
+            name: 'Das Schnee-Regal',
+            intro: 'Die Schnee-Stange liegt quer über dem Kohle-Tor. Der Schnee muss zuerst raus – aber darf er schon ins Feuer?',
+            need: 0.7,
+            walls: [
+                [4, 8, 4, 42], [24, 8, 24, 42],                 // Geschenke links
+                [40, 6, 40, 48], [60, 6, 60, 48],               // Schnee Mitte (oben S, darunter Regal H)
+                [96, 6, 96, 60], [76, 6, 76, 20],               // rechte Kammer
+                [78, 68, 98, 60],                               // schräger Boden zum Tor
+                [2, 66, 44, 90], [98, 72, 56, 90],              // Trichter
+                [44, 90, 44, 126], [56, 90, 56, 126],           // Kanal mit Feuer
+                [36, 126, 44, 126], [56, 126, 64, 126],
+                [36, 126, 36, 144], [64, 126, 64, 144]
+            ],
+            pins: [
+                { id: 'G1', a: [0, 44], b: [26, 44], head: 'a' },
+                { id: 'S', a: [38, 28], b: [99, 28], head: 'b', over: ['K'] },
+                { id: 'H', a: [36, 50], b: [62, 50], head: 'a' },
+                { id: 'G2', a: [78, 24], b: [100, 24], head: 'b' },
+                { id: 'K', a: [76, 20], b: [76, 70], head: 'b' }
+            ],
+            fills: [
+                { type: 'gift', rect: [6, 12, 22, 42], n: 22 },
+                { type: 'snow', rect: [42, 8, 58, 26], n: 14 },
+                { type: 'gift', rect: [78, 6, 94, 22], n: 16 },
+                { type: 'coal', rect: [79, 32, 94, 58], n: 14 }
+            ],
+            fire: { rect: [44, 102, 56, 116] },
+            shredder: null,
+            sack: SACK,
+            solution: 'S, K, H, dann G1 und G2'
         }
     ];
 
@@ -170,7 +190,7 @@
             const tail = p.head === 'a' ? p.b : p.a;
             const len = Math.hypot(head[0] - tail[0], head[1] - tail[1]);
             return {
-                id: p.id, a: p.a.slice(), b: p.b.slice(), head: p.head,
+                id: p.id, a: p.a.slice(), b: p.b.slice(), head: p.head, over: (p.over || []).slice(),
                 dir: [(head[0] - tail[0]) / len, (head[1] - tail[1]) / len],
                 len: len, off: 0, state: 'in'
             };
@@ -201,6 +221,7 @@
         this.events = [];
         this.time = 0;
         this.quiet = 0;
+        this.still = 0;
         this.pulled = 0;
     }
 
@@ -209,9 +230,19 @@
             pin.b[0] + pin.dir[0] * pin.off, pin.b[1] + pin.dir[1] * pin.off];
     };
 
+    /** Stangen, die quer über dieser liegen und noch stecken – solange gibt es eine Sperre. */
+    Sim.prototype.blockers = function (id) {
+        return this.pins.filter(function (q) { return q.state !== 'out' && q.over.indexOf(id) >= 0; })
+            .map(function (q) { return q.id; });
+    };
+
     Sim.prototype.pull = function (id) {
         const pin = this.pins.find(function (q) { return q.id === id; });
         if (!pin || pin.state !== 'in') return false;
+        if (this.blockers(id).length) {
+            this.events.push({ type: 'blocked', id: id, by: this.blockers(id) });
+            return false;
+        }
         pin.state = 'moving';
         this.pulled++;
         this.quiet = 0;
@@ -356,11 +387,17 @@
         }
         const moving = this.pins.some(function (pin) { return pin.state === 'moving'; });
         if (movingCount <= 2 && !moving) this.quiet += dt; else this.quiet = 0;
+        if (movingCount === 0 && !moving) this.still += dt; else this.still = 0;
     };
 
     /** Alles liegt still (oder ist weg) */
     Sim.prototype.settled = function () {
         return this.quiet > 0.8 || !this.p.some(function (q) { return q.alive; });
+    };
+
+    /** Wirklich alles liegt (für die Auswertung im Spiel; nach 4 s „fast ruhig“ reicht es auch) */
+    Sim.prototype.calm = function () {
+        return this.still > 0.5 || this.quiet > 4 || !this.p.some(function (q) { return q.alive; });
     };
 
     Sim.prototype.result = function () {

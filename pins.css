@@ -125,6 +125,13 @@
     white-space: nowrap;
 }
 
+.pins-stats.note {
+    border-color: #fca5a5;
+    background: rgba(127, 29, 29, 0.85);
+    white-space: normal;
+    font-size: 12px;
+}
+
 .pins-actions {
     display: flex;
     gap: 6px;

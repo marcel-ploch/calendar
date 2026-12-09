@@ -6,7 +6,8 @@
 
     const E = window.PinsEngine;
     const LEVELS = E.LEVELS;
-    const KEY = 'tuerchen10_stand';
+    const KEY = 'tuerchen10_stand_v2';   // v2: neue Level-Reihenfolge
+    const SPEED = 1.8;                     // Zeitraffer der Simulation (Ergebnisse bleiben gleich)
     const DT = 1 / 120;
 
     const canvas = document.getElementById('pinsCanvas');
@@ -117,7 +118,22 @@
         });
     }
 
+    let noteUntil = 0;
+    function flashNote(text) {
+        const el = document.getElementById('pinsStats');
+        el.textContent = text;
+        el.classList.add('note');
+        noteUntil = performance.now() + 2200;
+        setTimeout(function () { if (performance.now() >= noteUntil - 5) { el.classList.remove('note'); updateStats(); } }, 2250);
+    }
+
+    /** Obere (kreuzende) Stangen zuletzt zeichnen, damit sie sichtbar über den unteren liegen. */
+    function pinsByLayer() {
+        return sim.pins.slice().sort(function (a, b) { return a.over.length - b.over.length; });
+    }
+
     function updateStats() {
+        if (performance.now() < noteUntil) return;
         const r = sim.result();
         const need = Math.ceil(sim.level.need * r.gifts);
         document.getElementById('pinsStats').textContent = '🎁 ' + r.got + ' / ' + r.gifts + ' im Sack · Ziel ' + need;
@@ -151,6 +167,16 @@
             if (d < bestD) { bestD = d; best = pin; }
         });
         if (best) {
+            const by = sim.blockers(best.id);
+            if (by.length) {
+                // klemmt: Stange ruckelt, die darüberliegende blinkt kurz auf
+                best.wiggle = 0.45;
+                sim.pins.forEach(function (q) { if (by.indexOf(q.id) >= 0) q.flash = 1.2; });
+                sound('blocked');
+                flashNote('🔒 ' + best.id + ' klemmt – ' + by.join(' und ') + ' liegt darüber');
+                if (navigator.vibrate) { try { navigator.vibrate([30, 40, 30]); } catch (err) { /* optional */ } }
+                return;
+            }
             sim.pull(best.id);
             sound('pull');
             if (navigator.vibrate) { try { navigator.vibrate(20); } catch (err) { /* optional */ } }
@@ -173,6 +199,7 @@
         if (kind === 'sack') { f1 = 880 + Math.random() * 300; f2 = 1500; dur = 0.07; vol = 0.035; }
         if (kind === 'burn') { f1 = 160; f2 = 60; dur = 0.2; vol = 0.05; type = 'sawtooth'; }
         if (kind === 'shred') { f1 = 90; f2 = 50; dur = 0.12; vol = 0.06; type = 'square'; }
+        if (kind === 'blocked') { f1 = 140; f2 = 110; dur = 0.16; vol = 0.07; type = 'square'; }
         if (kind === 'steam') { f1 = 1200; f2 = 300; dur = 0.6; vol = 0.05; type = 'sawtooth'; }
         o.type = type;
         o.frequency.setValueAtTime(f1, now);
@@ -269,7 +296,7 @@
     }
 
     function drawPins(t) {
-        sim.pins.forEach(function (pin) {
+        pinsByLayer().forEach(function (pin) {
             if (pin.state === 'out') return;
             const s = sim.pinSegment(pin);
             ctx.lineCap = 'round';
@@ -626,8 +653,8 @@
     function sackBox() {
         const sk = sim.sack;
         const cx = (sk.x0 + sk.x1) / 2;
-        const w = (sk.x1 - sk.x0) * 1.3;
-        const h = 24;
+        const w = (sk.x1 - sk.x0) * 1.12;
+        const h = 19;
         return { x: cx - w / 2, y: sk.y - SACK_RIM * h, w: w, h: h, cx: cx };
     }
 
@@ -635,8 +662,9 @@
         const sack = spr('sack'), sl = spr('sleigh');
         if (!sack || !sl) return false;
         const b = sackBox();
-        const slw = b.w * 1.55, slh = 24;
-        ctx.drawImage(sl, b.cx - slw * 0.5, E.H - slh - 0.2, slw, slh);
+        // Schlitten breit und gut sichtbar, der Sack sitzt hinten auf der Ladefläche
+        const slw = 84, slh = 34;
+        ctx.drawImage(sl, b.cx - slw * 0.47, E.H - slh + 1.5, slw, slh);
         ctx.drawImage(sack, b.x, b.y, b.w, b.h);
         return true;
     }
@@ -672,22 +700,37 @@
         const tile = spr('cane-tile'), tip = spr('cane-tip'), ring = spr('ring'), glow = spr('ring-glow');
         if (!tile || !tip || !ring || !glow) return false;
         const T = E.PIN * 2;
-        sim.pins.forEach(function (pin) {
+        pinsByLayer().forEach(function (pin) {
             if (pin.state === 'out') return;
             const s = sim.pinSegment(pin);
+            const locked = pin.state === 'in' && sim.blockers(pin.id).length > 0;
+            // klemmende Stange ruckelt kurz vor und zurück
+            const wob = pin.wiggle > 0 ? Math.sin(t * 70) * 0.8 * (pin.wiggle / 0.45) : 0;
             // vom Schwanz zum Kopf (Griff)
-            const hx = pin.head === 'a' ? s[0] : s[2], hy = pin.head === 'a' ? s[1] : s[3];
-            const tx = pin.head === 'a' ? s[2] : s[0], ty = pin.head === 'a' ? s[3] : s[1];
+            const hx = (pin.head === 'a' ? s[0] : s[2]) + pin.dir[0] * wob, hy = (pin.head === 'a' ? s[1] : s[3]) + pin.dir[1] * wob;
+            const tx = (pin.head === 'a' ? s[2] : s[0]) + pin.dir[0] * wob, ty = (pin.head === 'a' ? s[3] : s[1]) + pin.dir[1] * wob;
             const len = Math.hypot(hx - tx, hy - ty);
             const ang = Math.atan2(hy - ty, hx - tx);
             ctx.save();
             ctx.translate(tx, ty);
             ctx.rotate(ang);
-            if (pin.state === 'in') {
+            if (pin.flash > 0) {
+                ctx.strokeStyle = 'rgba(255, 255, 255,' + Math.min(0.85, pin.flash) * (0.6 + 0.4 * Math.sin(t * 18)) + ')';
+                ctx.lineWidth = T + 2.6;
+                ctx.lineCap = 'round';
+                line(0, 0, len, 0);
+            } else if (pin.state === 'in' && !locked) {
                 ctx.strokeStyle = 'rgba(253, 224, 71,' + (0.22 + 0.18 * Math.sin(t * 4)) + ')';
                 ctx.lineWidth = T + 1.8;
                 ctx.lineCap = 'round';
                 line(0, 0, len, 0);
+            }
+            // Schatten unter oben liegenden Stangen – zeigt, wer über wem liegt
+            if (pin.over.length) {
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+                ctx.lineWidth = T + 0.4;
+                ctx.lineCap = 'round';
+                line(0.5, 0.9, len + 0.5, 0.9);
             }
             // abgerundete Spitze am Schwanzende (gespiegelt), dann der gekachelte Schaft
             const tipW = Math.min(len * 0.5, T * tip.naturalWidth / tip.naturalHeight * 0.45);
@@ -701,10 +744,11 @@
             // Griff: goldener Ring mit Schleife, bleibt aufrecht
             const gx = Math.max(2.8, Math.min(E.W - 2.8, hx + pin.dir[0] * 2.4));
             const gy = Math.max(2.8, Math.min(E.H - 2.8, hy + pin.dir[1] * 2.4));
-            const d = 5.4;                                   // Ring-Durchmesser
+            const d = 5.4;
+            if (locked) ctx.globalAlpha = 0.75;                                   // Ring-Durchmesser
             const rw = d, rh = d * ring.naturalHeight / ring.naturalWidth;
             const ringCy = rh - rw / 2;                       // Kreismitte liegt unten im Bild
-            if (pin.state === 'in') {
+            if (pin.state === 'in' && !locked) {
                 ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 4);
                 const gd = d * 1.75;
                 ctx.drawImage(glow, gx - gd / 2, gy - gd * 0.56, gd, gd * glow.naturalHeight / glow.naturalWidth);
@@ -719,6 +763,11 @@
             ctx.strokeText(pin.id, gx, gy + 0.15);
             ctx.fillStyle = '#fff7d6';
             ctx.fillText(pin.id, gx, gy + 0.15);
+            ctx.globalAlpha = 1;
+            if (locked) {
+                ctx.font = '2.6px system-ui, sans-serif';
+                ctx.fillText('🔒', gx + 2.6, gy + 2.2);
+            }
         });
         return true;
     }
@@ -779,6 +828,10 @@
 
     function draw(t, dt) {
         ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+        sim.pins.forEach(function (p) {
+            p.wiggle = Math.max(0, (p.wiggle || 0) - dt);
+            p.flash = Math.max(0, (p.flash || 0) - dt);
+        });
         // Mit Grafiken: Kamin und Schredder liegen über den Wänden (sie verdecken die Zonen-Wände),
         // der Sack hat eine Rückseite hinter und eine Vorderseite über den Teilchen.
         if (!sBackground()) drawBackground(t);
@@ -837,7 +890,7 @@
         let dt = last ? Math.min(0.05, t - last) : 0;
         last = t;
         if (sim) {
-            acc += dt;
+            acc += dt * SPEED;
             while (acc >= DT) {
                 sim.step(DT);
                 acc -= DT;
@@ -851,7 +904,7 @@
                 const r = sim.result();
                 const lostAll = sim.stats.burned + sim.stats.shredded + sim.stats.lost;
                 const hopeless = r.gifts - lostAll < Math.ceil(sim.level.need * r.gifts);
-                if (sim.finished() || ((coalIn || hopeless || !giftsLeft) && sim.settled())) {
+                if ((sim.finished() || ((coalIn || hopeless || !giftsLeft) && sim.settled())) && sim.calm()) {
                     done = true;
                     setTimeout(showResult, 500);
                 }
