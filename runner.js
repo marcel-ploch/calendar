@@ -35,8 +35,8 @@ const GIFTS = [
 const BLOCK_HP = [24, 50, 90, 140, 210, 300];
 
 const FAMILY = {
-    kind: { hp: 1, scale: 0.9, speed: 1.6, hat: 0xdc2626 },
-    eltern: { hp: 3, scale: 1.25, speed: 1.3, hat: 0x1e3a8a },
+    kind: { hp: 1, scale: 1.1, speed: 1.6, hat: 0xdc2626 },
+    eltern: { hp: 3, scale: 1.45, speed: 1.3, hat: 0x1e3a8a },
     oma: { hp: 5, scale: 1.18, speed: 0.9, hat: 0xd1d5db }
 };
 const COATS = [0xdc2626, 0x2563eb, 0x16a34a, 0xf59e0b, 0x9333ea, 0xdb2777, 0x0d9488];
@@ -454,6 +454,90 @@ function makeGrinch() {
 }
 const grinchMesh = makeGrinch();
 
+/* ------------------------------------------------------------------ Figuren aus Sprite-Sheets (tools/cut_runner.py)
+   Flache Bilder, die immer zur Kamera zeigen. Bis sie geladen sind (oder falls sie fehlen), bleiben die
+   einfachen 3D-Platzhalter sichtbar. */
+const texLoader = new THREE.TextureLoader();
+function stripFrames(name, n, onReady) {
+    const frames = [];
+    const base = texLoader.load('assets/sprites/runner/' + name + '.webp', function () {
+        frames.forEach(function (t) { t.needsUpdate = true; });
+        onReady();
+    }, undefined, function () { /* fehlt: Platzhalter bleiben */ });
+    base.colorSpace = THREE.SRGBColorSpace;
+    base.needsUpdate = false;
+    for (let i = 0; i < n; i++) {
+        const t = base.clone();
+        t.needsUpdate = false;
+        t.repeat.set(1 / n, 1);
+        t.offset.set(i / n, 0);
+        frames.push(t);
+    }
+    return frames;
+}
+
+// Elfen: Junge und Mädchen, je 4 Laufbilder – pro Bild ein instanziertes Rechteck
+// Alle Zellen haben das Format 2:3, die Füße stehen 4 % über dem unteren Rand
+function figurePlane(h) {
+    const g = new THREE.PlaneGeometry(h / 1.5, h);
+    g.translate(0, h / 2 - h * 0.04, 0);
+    return g;
+}
+const elfPlane = figurePlane(1.15);
+const elfSprites = { ready: 0, meshes: [] };
+['elf-boy', 'elf-girl'].forEach(function (name, type) {
+    const frames = stripFrames(name, 4, function () {
+        elfSprites.ready++;
+        if (elfSprites.ready === 2) elfSprites.meshes.forEach(function (m) { m.visible = true; });
+    });
+    frames.forEach(function (tex, f) {
+        const m = new THREE.InstancedMesh(elfPlane, new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.45 }), MAX_ELVES);
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        m.frustumCulled = false;
+        m.count = 0;
+        m.visible = false;                      // erst nach dem Laden zeichnen
+        scene.add(m);
+        elfSprites.meshes[type * 4 + f] = m;
+    });
+});
+
+// Grinch: 4 Laufbilder + 4 Posen (brüllen, erschrocken, Herz, winken)
+const grPlane = figurePlane(5.2);
+const grinchSprite = { ready: 0 };
+grinchSprite.walk = stripFrames('grinch-walk', 4, function () { grinchSprite.ready++; });
+grinchSprite.poses = stripFrames('grinch-poses', 4, function () { grinchSprite.ready++; });
+grinchSprite.mesh = new THREE.Mesh(grPlane, new THREE.MeshBasicMaterial({ map: grinchSprite.walk[0], alphaTest: 0.4 }));
+grinchSprite.mesh.visible = false;
+scene.add(grinchSprite.mesh);
+
+// Familien: pro Figur 4 Laufbilder. Großeltern nutzen Mutter/Vater, bis ihr Sheet da ist.
+const FAM_SPRITES = { girl: 1.3, boy: 1.36, mother: 1.85, father: 1.95, grandma: 1.75, grandpa: 1.85 };
+const FAM_VARIANTS = { kind: ['girl', 'boy'], eltern: ['mother', 'father'], oma: ['grandma', 'grandpa'] };
+const famSprites = {};
+Object.keys(FAM_SPRITES).forEach(function (name) {
+    const entry = { ready: false, meshes: [] };
+    const geo = figurePlane(FAM_SPRITES[name]);
+    const frames = stripFrames(name, 4, function () {
+        entry.ready = true;
+        entry.meshes.forEach(function (m) { m.visible = true; });
+    });
+    frames.forEach(function (tex) {
+        const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.45 }), MAX_ENEMIES);
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        m.frustumCulled = false;
+        m.count = 0;
+        m.visible = false;
+        scene.add(m);
+        entry.meshes.push(m);
+    });
+    famSprites[name] = entry;
+});
+function famSpriteFor(en) {
+    let name = FAM_VARIANTS[en.type][en.variant];
+    if (!famSprites[name].ready && en.type === 'oma') name = FAM_VARIANTS.eltern[en.variant];
+    return famSprites[name].ready ? famSprites[name] : null;
+}
+
 /* ------------------------------------------------------------------ Linke Spur: +1-Felder */
 const MAX_PANELS = 160;
 const plusTex = canvasTex(256, 128, function (g, w, h) {
@@ -594,7 +678,7 @@ function reset() {
     enemies = []; shots = []; panels = [];
     blocks.forEach(function (b) { world.remove(b.group); });
     blocks = [];
-    grinch = null; grinchMesh.visible = false;
+    grinch = null; grinchMesh.visible = false; grinchSprite.mesh.visible = false;
     grinchMesh.userData.heart.scale.set(0.01, 0.01, 1);
     sparks.clear(); hearts.clear(); puffs.clear();
     elfSlots = [];
@@ -704,7 +788,7 @@ function spawnFamily(type, x, z) {
         type: type, x: x + (Math.random() - 0.5) * 0.25, z: z, hp: f.hp, max: f.hp, scale: f.scale, speed: f.speed,
         coat: new THREE.Color(COATS[Math.floor(Math.random() * COATS.length)]),
         hat: new THREE.Color(type === 'oma' ? 0xd1d5db : COATS[Math.floor(Math.random() * COATS.length)]),
-        phase: Math.random() * 6, flash: 0, happy: 0
+        phase: Math.random() * 6, flash: 0, happy: 0, variant: Math.random() < 0.5 ? 0 : 1
     });
 }
 
@@ -755,6 +839,27 @@ function layoutElves(dt, t) {
     const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.25, 0, 0.18));
     const lean = Math.max(-0.35, Math.min(0.35, (targetX - px) * 0.25));
     q.setFromEuler(new THREE.Euler(0, 0, -lean));
+    if (elfSprites.ready === 2) {
+        // Sprite-Elfen: nach Typ und Laufbild auf die instanzierten Rechtecke verteilen
+        const counts = new Array(8).fill(0);
+        for (let i = 0; i < n; i++) {
+            const e = elfSlots[i];
+            const r = 0.4 * Math.sqrt(i + 0.5), a = i * 2.39996;
+            const k = Math.min(1, dt * 8);
+            e.x += (px + Math.cos(a) * r - e.x) * k;
+            e.z += (Math.sin(a) * r * 0.85 - e.z) * k;
+            const type = i % 3 === 1 ? 1 : 0;
+            const f = Math.floor(t * 9 + e.phase * 0.64) % 4;
+            const mesh = elfSprites.meshes[type * 4 + f];
+            const bob = Math.abs(Math.sin(t * 9 + e.phase)) * 0.05;
+            p.set(e.x, bob, e.z);
+            m.compose(p, camera.quaternion, s);
+            mesh.setMatrixAt(counts[type * 4 + f]++, m);
+        }
+        elfSprites.meshes.forEach(function (mesh, j) { mesh.count = counts[j]; mesh.instanceMatrix.needsUpdate = true; });
+        elfParts.forEach(function (mesh) { mesh.count = 0; });
+        return;
+    }
     for (let i = 0; i < n; i++) {
         const e = elfSlots[i];
         const r = 0.36 * Math.sqrt(i + 0.5), a = i * 2.39996;
@@ -1005,6 +1110,22 @@ function step(dt, t) {
                 if (grinch.bite > 0.4) { grinch.bite = 0; loseElves(3, grinch.x, grinch.z); }
             }
         }
+        if (grinchSprite.ready === 2) {
+            grinchMesh.visible = false;
+            const gm = grinchSprite.mesh;
+            gm.visible = true;
+            gm.position.set(grinch.x, 0, grinch.z);
+            gm.quaternion.copy(camera.quaternion);
+            let tex;
+            if (state === 'won') tex = grinchSprite.poses[grinch.wonT > 2.2 ? 3 : 2];
+            else if (grinch.roar > 0 || grinch.bite > 0.2) tex = grinchSprite.poses[0];
+            else if (grinch.flash > 0 && grinch.hp < grinch.max * 0.3 && Math.floor(t * 4) % 3 === 0) tex = grinchSprite.poses[1];
+            else tex = grinchSprite.walk[Math.floor(t * 6) % 4];
+            gm.material.map = tex;
+            gm.material.color.setHex(grinch.flash > 0 ? 0xffe4e4 : 0xffffff);
+            grinch.roar = Math.max(0, (grinch.roar || 0) - dt);
+            if (state === 'won') grinch.wonT = (grinch.wonT || 0) + dt;
+        }
         grinchMesh.position.set(grinch.x, Math.abs(Math.sin(t * 5)) * 0.25, grinch.z);
         grinchMesh.rotation.z = Math.sin(t * 5) * 0.06;
         grinchMesh.traverse(function (o) {
@@ -1017,12 +1138,25 @@ function step(dt, t) {
         }
     }
 
-    // Familien zeichnen
+    // Familien zeichnen – als Sprite, wenn geladen, sonst als Platzhalter-Modell
+    Object.keys(famSprites).forEach(function (k) { famSprites[k].count = [0, 0, 0, 0]; });
     let n = 0;
     const scarfRot = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
     for (let i = 0; i < enemies.length && n < MAX_ENEMIES; i++) {
         const en = enemies[i];
         if (en.z < -95) continue;
+        const fs = famSpriteFor(en);
+        if (fs) {
+            const f = Math.floor(t * 8 + en.phase) % 4;
+            const hopS = en.happy ? Math.abs(Math.sin(en.happy * 9)) * 0.6 : 0;
+            const sz = en.happy ? 1 + Math.sin(en.happy * 12) * 0.08 : 1;
+            pos.set(en.x, hopS, en.z);
+            scl.set(sz, sz, sz);
+            mtx.compose(pos, camera.quaternion, scl);
+            const c = fs.count[f]++;
+            fs.meshes[f].setMatrixAt(c, mtx);
+            continue;
+        }
         const sc = en.scale * (en.happy ? 1 + Math.sin(en.happy * 12) * 0.08 : 1);
         const hop = en.happy ? Math.abs(Math.sin(en.happy * 9)) * 0.5 : Math.abs(Math.sin(t * 9 + en.phase)) * 0.08;
         const wob = Math.sin(t * 9 + en.phase) * 0.08;
@@ -1040,6 +1174,10 @@ function step(dt, t) {
         famScarf.setColorAt(n, en.type === 'oma' ? omaScarf : white);
         n++;
     }
+    Object.keys(famSprites).forEach(function (k) {
+        const fs = famSprites[k];
+        fs.meshes.forEach(function (m, f) { m.count = fs.count[f]; m.instanceMatrix.needsUpdate = true; });
+    });
     famParts.forEach(function (mesh) {
         mesh.count = n;
         mesh.instanceMatrix.needsUpdate = true;
@@ -1123,8 +1261,8 @@ function startGame() {
 function startBoss() {
     state = 'boss';
     const hp = 2200;                     // fester Wert – die Stärke kommt aus Elfen und Geschenk
-    grinch = { x: (LANE + ROAD) / 2, z: -62, hp: hp, max: hp, speed: 2.2, flash: 0, bite: 0 };
-    grinchMesh.visible = true;
+    grinch = { x: (LANE + ROAD) / 2, z: -62, hp: hp, max: hp, speed: 2.2, flash: 0, bite: 0, roar: 1.6, wonT: 0 };
+    grinchMesh.visible = grinchSprite.ready !== 2;
     document.querySelector('.hud-bar').classList.add('boss');
     toast('😾 Der Grinch kommt!');
     sound('boss');

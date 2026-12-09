@@ -1,0 +1,42 @@
+{
+ "elf-boy": {
+  "frames": 4,
+  "w": 128,
+  "h": 192
+ },
+ "elf-girl": {
+  "frames": 4,
+  "w": 128,
+  "h": 192
+ },
+ "grinch-walk": {
+  "frames": 4,
+  "w": 256,
+  "h": 384
+ },
+ "grinch-poses": {
+  "frames": 4,
+  "w": 256,
+  "h": 384
+ },
+ "girl": {
+  "frames": 4,
+  "w": 128,
+  "h": 192
+ },
+ "boy": {
+  "frames": 4,
+  "w": 128,
+  "h": 192
+ },
+ "mother": {
+  "frames": 4,
+  "w": 128,
+  "h": 192
+ },
+ "father": {
+  "frames": 4,
+  "w": 128,
+  "h": 192
+ }
+}
