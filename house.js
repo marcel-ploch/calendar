@@ -18,6 +18,7 @@
         6: { url: 'tuerchen-6.html', label: 'zum Elfen-Suchbild' },
         8: { url: 'tuerchen-8.html', label: 'zur Wortschlange' },
         10: { url: 'tuerchen-10.html', label: 'zur Geschenke-Rutsche' },
+        11: { url: 'tuerchen-11.html', label: 'zum Elfen-Lieferdienst' },
         4: {
             letter: true,
             label: 'Brief mit Gedicht lesen',
