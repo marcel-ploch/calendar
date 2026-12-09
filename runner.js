@@ -35,9 +35,9 @@ const GIFTS = [
 const BLOCK_HP = [24, 50, 90, 140, 210, 300];
 
 const FAMILY = {
-    kind: { hp: 1, scale: 1.1, speed: 1.6, hat: 0xdc2626 },
-    eltern: { hp: 3, scale: 1.45, speed: 1.3, hat: 0x1e3a8a },
-    oma: { hp: 5, scale: 1.18, speed: 0.9, hat: 0xd1d5db }
+    kind: { hp: 1, scale: 1.45, speed: 1.6, hat: 0xdc2626 },
+    eltern: { hp: 3, scale: 1.9, speed: 1.3, hat: 0x1e3a8a },
+    oma: { hp: 5, scale: 1.8, speed: 0.9, hat: 0xd1d5db }
 };
 const COATS = [0xdc2626, 0x2563eb, 0x16a34a, 0xf59e0b, 0x9333ea, 0xdb2777, 0x0d9488];
 
@@ -511,7 +511,7 @@ grinchSprite.mesh.visible = false;
 scene.add(grinchSprite.mesh);
 
 // Familien: pro Figur 4 Laufbilder. Großeltern nutzen Mutter/Vater, bis ihr Sheet da ist.
-const FAM_SPRITES = { girl: 1.3, boy: 1.36, mother: 1.85, father: 1.95, grandma: 1.75, grandpa: 1.85 };
+const FAM_SPRITES = { girl: 1.75, boy: 1.85, mother: 2.5, father: 2.6, grandma: 2.35, grandpa: 2.5 };
 const FAM_VARIANTS = { kind: ['girl', 'boy'], eltern: ['mother', 'father'], oma: ['grandma', 'grandpa'] };
 const famSprites = {};
 Object.keys(FAM_SPRITES).forEach(function (name) {
@@ -532,9 +532,34 @@ Object.keys(FAM_SPRITES).forEach(function (name) {
     });
     famSprites[name] = entry;
 });
-function famSpriteFor(en) {
+// Freude-Posen (beschenkt): happy-a = Mädchen, Junge, Mutter, Vater · happy-b = Oma, Opa
+const HAPPY_POSE = { girl: ['happy-a', 0], boy: ['happy-a', 1], mother: ['happy-a', 2], father: ['happy-a', 3], grandma: ['happy-b', 0], grandpa: ['happy-b', 1] };
+const happySprites = {};
+['happy-a', 'happy-b'].forEach(function (sheet) {
+    const frames = stripFrames(sheet, 4, function () {
+        Object.keys(HAPPY_POSE).forEach(function (name) {
+            if (HAPPY_POSE[name][0] === sheet) { happySprites[name].ready = true; happySprites[name].mesh.visible = true; }
+        });
+    });
+    Object.keys(HAPPY_POSE).forEach(function (name) {
+        if (HAPPY_POSE[name][0] !== sheet) return;
+        const m = new THREE.InstancedMesh(figurePlane(FAM_SPRITES[name] * 1.08), new THREE.MeshBasicMaterial({ map: frames[HAPPY_POSE[name][1]], alphaTest: 0.45 }), MAX_ENEMIES);
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        m.frustumCulled = false;
+        m.count = 0;
+        m.visible = false;
+        scene.add(m);
+        happySprites[name] = { ready: false, mesh: m, count: 0 };
+    });
+});
+
+function famNameFor(en) {
     let name = FAM_VARIANTS[en.type][en.variant];
     if (!famSprites[name].ready && en.type === 'oma') name = FAM_VARIANTS.eltern[en.variant];
+    return name;
+}
+function famSpriteFor(en) {
+    const name = famNameFor(en);
     return famSprites[name].ready ? famSprites[name] : null;
 }
 
@@ -779,7 +804,7 @@ function updateHud() {
 }
 
 /* ------------------------------------------------------------------ Spawnen */
-const RIGHT_X = [LANE + 0.55, LANE + 1.3, LANE + 2.05, ROAD - 0.5];
+const RIGHT_X = [LANE + 0.6, (LANE + ROAD) / 2, ROAD - 0.55];
 
 function spawnFamily(type, x, z) {
     if (enemies.length >= MAX_ENEMIES) return;
@@ -797,11 +822,11 @@ function wishRate(t) { return 1.6 + t * 0.4 + Math.pow(t / 60, 2) * 14; }
 
 function spawnFamilies(dt, rate) {
     spawnAcc += rate * dt;
-    while (spawnAcc >= 4) {
-        // eine Reihe mit vier Personen nebeneinander – eine dichte Menschenmenge
+    while (spawnAcc >= 3) {
+        // eine Reihe mit drei Personen nebeneinander – eine dichte Menschenmenge
         let cost = 0;
         const z = SPAWN_Z - Math.random() * 1.5;
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < 3; k++) {
             const r = Math.random();
             let type = 'kind';
             if (time > 8 && r < 0.22) type = 'eltern';
@@ -1140,12 +1165,23 @@ function step(dt, t) {
 
     // Familien zeichnen – als Sprite, wenn geladen, sonst als Platzhalter-Modell
     Object.keys(famSprites).forEach(function (k) { famSprites[k].count = [0, 0, 0, 0]; });
+    Object.keys(happySprites).forEach(function (k) { happySprites[k].count = 0; });
     let n = 0;
     const scarfRot = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
     for (let i = 0; i < enemies.length && n < MAX_ENEMIES; i++) {
         const en = enemies[i];
         if (en.z < -95) continue;
         const fs = famSpriteFor(en);
+        const hs = en.happy ? happySprites[famNameFor(en)] : null;
+        if (fs && hs && hs.ready) {
+            // beschenkt: Jubel-Pose, hüpft mit dem Geschenk zur Seite
+            const hop = Math.abs(Math.sin(en.happy * 9)) * 0.6;
+            pos.set(en.x, hop, en.z);
+            scl.set(1, 1, 1);
+            mtx.compose(pos, camera.quaternion, scl);
+            hs.mesh.setMatrixAt(hs.count++, mtx);
+            continue;
+        }
         if (fs) {
             const f = Math.floor(t * 8 + en.phase) % 4;
             const hopS = en.happy ? Math.abs(Math.sin(en.happy * 9)) * 0.6 : 0;
@@ -1174,6 +1210,11 @@ function step(dt, t) {
         famScarf.setColorAt(n, en.type === 'oma' ? omaScarf : white);
         n++;
     }
+    Object.keys(happySprites).forEach(function (k) {
+        const hs = happySprites[k];
+        hs.mesh.count = hs.count;
+        hs.mesh.instanceMatrix.needsUpdate = true;
+    });
     Object.keys(famSprites).forEach(function (k) {
         const fs = famSprites[k];
         fs.meshes.forEach(function (m, f) { m.count = fs.count[f]; m.instanceMatrix.needsUpdate = true; });

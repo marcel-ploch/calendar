@@ -55,38 +55,63 @@ SHEETS = {
 meta = {}
 
 
-def runs(mask, min_len):
-    """Zusammenhängende True-Abschnitte (Start, Ende) mit Mindestlänge."""
-    out, st = [], None
-    for i, v in enumerate(mask):
-        if v and st is None:
-            st = i
-        if not v and st is not None:
-            if i - st >= min_len:
-                out.append((st, i))
-            st = None
-    if st is not None and len(mask) - st >= min_len:
-        out.append((st, len(mask)))
+def components(mask):
+    """Zusammenhängende Flächen (4er-Nachbarschaft) in einer kleinen Bool-Maske → Label-Bild."""
+    h, w = mask.shape
+    lab = np.zeros((h, w), dtype=np.int32)
+    n = 0
+    for y in range(h):
+        for x in range(w):
+            if mask[y, x] and not lab[y, x]:
+                n += 1
+                stack = [(y, x)]
+                lab[y, x] = n
+                while stack:
+                    cy, cx = stack.pop()
+                    for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+                        if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not lab[ny, nx]:
+                            lab[ny, nx] = n
+                            stack.append((ny, nx))
+    return lab, n
+
+
+def cells_of(sheet, k=4):
+    """Jede zusammenhängende Figur (oder jedes Teil davon) gehört zu der Rasterzelle, in der ihr Mittelpunkt liegt.
+    So stören Mützen, Füße oder Stöcke, die in die Nachbarzelle ragen, nicht.
+    Ergebnis: pro Zelle eine Maske (volle Auflösung) und ihr Rahmen."""
+    a = np.array(sheet)[:, :, 3] > 40
+    H, W = a.shape
+    h, w = H // k, W // k
+    small = a[:h * k, :w * k].reshape(h, k, w, k).any(axis=(1, 3))
+    # Berührungen zwischen Zeilen (z. B. hochgehaltenes Geschenk an den Füßen darüber) trennen:
+    # pro Spalte an jeder Rasterlinie die dünnste Pixelzeile in der Nähe freiräumen
+    for r in range(1, 4):
+        line = int(r * h / 4)
+        for c in range(4):
+            x0, x1 = int(c * w / 4), int((c + 1) * w / 4)
+            lo, hi = max(0, line - 15), min(h, line + 16)
+            counts = small[lo:hi, x0:x1].sum(axis=1)
+            cut = lo + int(np.argmin(counts))
+            small[cut, x0:x1] = False
+    lab, n = components(small)
+    cell_of = {}
+    for i in range(1, n + 1):
+        ys, xs = np.where(lab == i)
+        if len(ys) < 3:
+            continue
+        cy, cx = ys.mean() * k, xs.mean() * k
+        cell_of[i] = (min(3, int(cy / (H / 4))), min(3, int(cx / (W / 4))))
+    big = np.kron(lab, np.ones((k, k), dtype=np.int32))
+    big = np.pad(big, ((0, H - big.shape[0]), (0, W - big.shape[1])))
+    cells = {}
+    for i, rc in cell_of.items():
+        m = big == i
+        cells[rc] = m if rc not in cells else (cells[rc] | m)
+    out = {}
+    for rc, m in cells.items():
+        ys, xs = np.where(m)
+        out[rc] = (m, xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
     return out
-
-
-def cells_of(sheet):
-    """Figuren nach Inhalt finden: Zeilen und Spalten an den leeren Zwischenräumen trennen.
-    Ergebnis: pro Zeile (y0, y1, [Spalten-Mitten], halbe Breite). Fallback: festes 4 × 4-Raster."""
-    al = np.array(sheet)[:, :, 3] > 40
-    h, w = al.shape
-    bands = runs(al.any(axis=1), 20)
-    if len(bands) != 4:
-        bands = [(r * h // 4, (r + 1) * h // 4) for r in range(4)]
-    rows = []
-    for y0, y1 in bands:
-        segs = runs(al[y0:y1].any(axis=0), 10)
-        if len(segs) != 4:
-            segs = [(c * w // 4 + 2, (c + 1) * w // 4 - 2) for c in range(4)]
-        centers = [(c + 0.5) * w / 4 for c in range(4)]          # Spalten-Mitte des Rasters als Anker
-        half = max(max(cx - a, b - cx) for (a, b), cx in zip(segs, centers)) + 4
-        rows.append((y0, y1, centers, half))
-    return rows
 
 
 for sheet_name, rows in SHEETS.items():
@@ -100,19 +125,29 @@ for sheet_name, rows in SHEETS.items():
     a[a[:, :, 3] < 12] = 0
     sheet = Image.fromarray(a)
     found = cells_of(sheet)
+    arr = np.array(sheet)
+    w, h = sheet.size
     for r, (name, cols) in enumerate(rows):
-        y0, y1, centers, half = found[r]
-        # Zelle im Format 2:3, Füße unten mit 4 % Rand, Figur behält ihren Platz innerhalb der Zeile
+        boxes = [found.get((r, c)) for c in cols]
+        if any(b is None for b in boxes):
+            print('Zeile unvollständig, übersprungen:', name)
+            continue
+        # gemeinsamer Rahmen der Zeile, Figur bleibt relativ zur Spalten-Mitte an ihrem Platz
+        y0 = min(b[2] for b in boxes)
+        y1 = max(b[4] for b in boxes)
+        centers = [(c + 0.5) * w / 4 for c in cols]
+        half = max(max(cx - b[1], b[3] - cx) for b, cx in zip(boxes, centers)) + 4
         ch = y1 - y0
         cw = 2 * half
         H = max(ch / 0.96, cw * 1.5)
-        W = H / 1.5
         th = BIG.get(name, CELL_H)
         tw = round(th / 1.5)
         k = th / H
         strip = Image.new('RGBA', (tw * len(cols), th), (0, 0, 0, 0))
-        for i, c in enumerate(cols):
-            crop = sheet.crop((int(centers[c] - half), y0, int(centers[c] + half), y1))
+        for i, (b, cx) in enumerate(zip(boxes, centers)):
+            own = arr.copy()
+            own[~b[0]] = 0                                  # nur die eigene Figur, nichts aus Nachbarzellen
+            crop = Image.fromarray(own).crop((int(cx - half), y0, int(cx + half), y1))
             crop = crop.resize((max(1, round(crop.width * k)), max(1, round(crop.height * k))), Image.LANCZOS)
             x = i * tw + (tw - crop.width) // 2
             y = th - round(th * 0.04) - crop.height
