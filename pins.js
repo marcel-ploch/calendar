@@ -23,6 +23,46 @@
 
     const GIFT_COLORS = [['#dc2626', '#fde68a'], ['#16a34a', '#fecaca'], ['#2563eb', '#fde68a'], ['#9333ea', '#fde68a'], ['#f59e0b', '#dc2626']];
 
+    /* ---------- Grafiken (tools/cut_pins.py) – fehlt eine, wird wie bisher gezeichnet ---------- */
+    const SPRITE_NAMES = ['background', 'gift-red', 'gift-green', 'gift-blue', 'gift-purple', 'gift-orange',
+        'snow-1', 'snow-2', 'coal-1', 'coal-2', 'cane-tile', 'cane-tip', 'ring', 'ring-glow', 'plank', 'snowcap',
+        'icicles', 'fireplace', 'logs', 'logs-out', 'flames', 'shredder', 'gear', 'sleigh', 'sack', 'smoke', 'steam', 'spark'];
+    const GIFT_SPRITES = ['gift-red', 'gift-green', 'gift-blue', 'gift-purple', 'gift-orange'];
+    const SPR = {};
+    SPRITE_NAMES.forEach(function (n) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = 'assets/sprites/pins/' + n + '.webp';
+        SPR[n] = img;
+    });
+    function spr(n) {
+        const i = SPR[n];
+        return i && i.complete && i.naturalWidth ? i : null;
+    }
+
+    // Lage der Öffnungen in den Grafiken (Anteile von Breite/Höhe, ausgemessen)
+    const FIRE_OPENING = [0.29, 0.38, 0.71, 0.88];
+    const SACK_RIM = 0.45;      // vordere Sackkante (Mitte) in Anteilen der Höhe
+
+    /** Bild in drei Teilen strecken: Enden bleiben unverzerrt, nur die Mitte wird lang gezogen. */
+    function draw3(img, x, y, w, h, endFrac) {
+        const sw = img.naturalWidth, sh = img.naturalHeight;
+        const se = Math.round(sw * endFrac);
+        const de = Math.min(w / 2, se * h / sh);
+        ctx.drawImage(img, 0, 0, se, sh, x, y, de, h);
+        ctx.drawImage(img, se, 0, sw - 2 * se, sh, x + de, y, w - 2 * de, h);
+        ctx.drawImage(img, sw - se, 0, se, sh, x + w - de, y, de, h);
+    }
+
+    /** Kachel entlang der x-Achse wiederholen (für Zuckerstange und Eiszapfen). */
+    function tileX(img, x, y, w, h) {
+        const tw = img.naturalWidth * h / img.naturalHeight;
+        for (let px = 0; px < w - 0.01; px += tw) {
+            const dw = Math.min(tw, w - px);
+            ctx.drawImage(img, 0, 0, img.naturalWidth * dw / tw, img.naturalHeight, x + px, y, dw + 0.05, h);
+        }
+    }
+
 
     /* ---------- Fortschritt ---------- */
     function loadState() {
@@ -458,6 +498,251 @@
         ctx.fillText('🎁 ' + sim.stats.sack.gift, cx, sk.y + 7);
     }
 
+    /* ---------- Zeichnen mit Grafiken ---------- */
+    function sBackground() {
+        const bg = spr('background');
+        if (!bg) return false;
+        ctx.drawImage(bg, 0, 0, E.W, E.H);
+        // etwas abdunkeln, damit Geschenke und Stangen vor der Wand gut lesbar bleiben
+        ctx.fillStyle = 'rgba(6, 14, 34, 0.5)';
+        ctx.fillRect(0, 0, E.W, E.H);
+        return true;
+    }
+
+    function sWalls() {
+        const plank = spr('plank'), cap = spr('snowcap'), ice = spr('icicles');
+        if (!plank || !cap || !ice) return false;
+        const T = E.WALL * 2 + 0.7;
+        sim.walls.forEach(function (w) {
+            let x1 = w[0], y1 = w[1], x2 = w[2], y2 = w[3];
+            if (x2 < x1 || (x2 === x1 && y2 < y1)) { x1 = w[2]; y1 = w[3]; x2 = w[0]; y2 = w[1]; }
+            const len = Math.hypot(x2 - x1, y2 - y1);
+            const ang = Math.atan2(y2 - y1, x2 - x1);
+            const flat = Math.abs(y2 - y1) < Math.abs(x2 - x1) * 0.3;
+            ctx.save();
+            ctx.translate(x1, y1);
+            ctx.rotate(ang);
+            draw3(plank, -T * 0.4, -T / 2, len + T * 0.8, T, 0.16);
+            if (flat) {
+                if (Math.abs(y2 - y1) < 0.5 && len > 12) {
+                    ctx.globalAlpha = 0.9;
+                    tileX(ice, len * 0.12, T / 2 - 0.4, len * 0.76, 2.1);
+                    ctx.globalAlpha = 1;
+                }
+                draw3(cap, -T * 0.3, -T / 2 - 1.3, len + T * 0.6, 2.1, 0.2);
+            }
+            ctx.restore();
+        });
+        return true;
+    }
+
+    function sFire(t) {
+        const f = sim.fire;
+        if (!f) return true;
+        const fp = spr('fireplace'), logs = spr('logs'), out = spr('logs-out'), fl = spr('flames');
+        if (!fp || !logs || !out || !fl) return false;
+        const r = f.rect;
+        const w = r[2] - r[0], h = r[3] - r[1];
+        // Kamin als 9-Teile-Rahmen: Öffnung genau über der Feuerzone, Rahmen in fester Stärke
+        const side = Math.max(3, Math.min(6, w * 0.22));
+        const top = side * 1.7, bot = side * 0.7;
+        const sw = fp.naturalWidth, sh = fp.naturalHeight;
+        const sx = [0, FIRE_OPENING[0] * sw, FIRE_OPENING[2] * sw, sw];
+        const sy = [0, FIRE_OPENING[1] * sh, FIRE_OPENING[3] * sh, sh];
+        const dx = [r[0] - side, r[0], r[2], r[2] + side];
+        const dy = [r[1] - top, r[1], r[3], r[3] + bot];
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                ctx.drawImage(fp, sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j],
+                    dx[i], dy[j], dx[i + 1] - dx[i] + 0.05, dy[j + 1] - dy[j] + 0.05);
+            }
+        }
+        // Holzscheite
+        const lw = Math.min(w * 0.86, h * 1.1);
+        const lh = lw * (f.on ? logs.naturalHeight / logs.naturalWidth : out.naturalHeight / out.naturalWidth);
+        const lx = (r[0] + r[2]) / 2 - lw / 2;
+        if (f.on) {
+            // mehrere Flammen nebeneinander, jede mit eigenem Takt
+            const n = Math.max(1, Math.round(w / (h * 0.8)));
+            const cw = fl.naturalWidth / 4, ch = fl.naturalHeight;
+            const fw = Math.min(w / n * 1.05, h * 0.9 * cw / ch);
+            for (let i = 0; i < n; i++) {
+                const frame = (Math.floor(t * 9 + i * 1.7)) % 4;
+                const fh = fw * ch / cw * (0.92 + 0.1 * Math.sin(t * 11 + i * 2.3));
+                const cx = r[0] + (i + 0.5) * w / n;
+                ctx.drawImage(fl, frame * cw, 0, cw, ch, cx - fw / 2, r[3] - lh * 0.45 - fh, fw, fh);
+            }
+            ctx.drawImage(logs, lx, r[3] - lh, lw, lh);
+            const fcx = (r[0] + r[2]) / 2, fcy = (r[1] + r[3]) / 2;
+            const fr = w * (0.95 + 0.08 * Math.sin(t * 5));
+            const glow = ctx.createRadialGradient(fcx, fcy, 0, fcx, fcy, fr);
+            glow.addColorStop(0, 'rgba(255, 200, 90, 0.42)');
+            glow.addColorStop(0.5, 'rgba(255, 140, 40, 0.15)');
+            glow.addColorStop(1, 'rgba(255, 120, 30, 0)');
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(fcx, fcy, fr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        } else {
+            ctx.drawImage(out, lx, r[3] - lh, lw, lh);
+            const st = spr('steam');
+            if (st) {
+                for (let i = 0; i < 2; i++) {
+                    const k = (t * 0.35 + i * 0.5) % 1;
+                    ctx.globalAlpha = 0.5 * (1 - k);
+                    const s = 2.5 + k * 4;
+                    ctx.drawImage(st, (r[0] + r[2]) / 2 - s / 2 + Math.sin(t + i * 3) * 1.5, r[3] - lh - k * h * 0.9 - s / 2, s, s);
+                }
+                ctx.globalAlpha = 1;
+            }
+        }
+        return true;
+    }
+
+    function sShredder(t) {
+        const s = sim.shredder;
+        if (!s) return true;
+        const body = spr('shredder'), gear = spr('gear');
+        if (!body || !gear) return false;
+        const r = s.rect;
+        const w = r[2] - r[0], h = r[3] - r[1];
+        // Zahnräder hinter dem Gehäuse, sie schauen oben heraus und „kauen“
+        const rad = w * 0.19;
+        [-1, 1].forEach(function (side, k) {
+            ctx.save();
+            ctx.translate((r[0] + r[2]) / 2 + side * rad * 1.02, r[1] + h * 0.16);
+            ctx.rotate((k ? -1 : 1) * t * 4);
+            ctx.drawImage(gear, -rad, -rad, rad * 2, rad * 2);
+            ctx.restore();
+        });
+        ctx.drawImage(body, r[0] - 0.6, r[1] + h * 0.12, w + 1.2, h * 0.92);
+        return true;
+    }
+
+    // Schlitten und Rückseite des Sacks (hinter den Teilchen)
+    function sackBox() {
+        const sk = sim.sack;
+        const cx = (sk.x0 + sk.x1) / 2;
+        const w = (sk.x1 - sk.x0) * 1.3;
+        const h = 24;
+        return { x: cx - w / 2, y: sk.y - SACK_RIM * h, w: w, h: h, cx: cx };
+    }
+
+    function sSackBack() {
+        const sack = spr('sack'), sl = spr('sleigh');
+        if (!sack || !sl) return false;
+        const b = sackBox();
+        const slw = b.w * 1.55, slh = 24;
+        ctx.drawImage(sl, b.cx - slw * 0.5, E.H - slh - 0.2, slw, slh);
+        ctx.drawImage(sack, b.x, b.y, b.w, b.h);
+        return true;
+    }
+
+    // Vorderseite des Sacks über den Teilchen: alles unterhalb der vorderen Randkante
+    function sSackFront() {
+        const sack = spr('sack');
+        if (!sack) return false;
+        const b = sackBox();
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(b.x - 1, b.y + b.h * 0.22);
+        ctx.quadraticCurveTo(b.cx, b.y + b.h * 0.68, b.x + b.w + 1, b.y + b.h * 0.22);
+        ctx.lineTo(b.x + b.w + 1, b.y + b.h + 1);
+        ctx.lineTo(b.x - 1, b.y + b.h + 1);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(sack, b.x, b.y, b.w, b.h);
+        ctx.restore();
+        // Anzahl im Sack
+        ctx.font = 'bold 3.6px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = 'rgba(60, 20, 10, 0.85)';
+        ctx.strokeText('🎁 ' + sim.stats.sack.gift, b.cx, b.y + b.h * 0.74);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillText('🎁 ' + sim.stats.sack.gift, b.cx, b.y + b.h * 0.74);
+        return true;
+    }
+
+    function sPins(t) {
+        const tile = spr('cane-tile'), tip = spr('cane-tip'), ring = spr('ring'), glow = spr('ring-glow');
+        if (!tile || !tip || !ring || !glow) return false;
+        const T = E.PIN * 2;
+        sim.pins.forEach(function (pin) {
+            if (pin.state === 'out') return;
+            const s = sim.pinSegment(pin);
+            // vom Schwanz zum Kopf (Griff)
+            const hx = pin.head === 'a' ? s[0] : s[2], hy = pin.head === 'a' ? s[1] : s[3];
+            const tx = pin.head === 'a' ? s[2] : s[0], ty = pin.head === 'a' ? s[3] : s[1];
+            const len = Math.hypot(hx - tx, hy - ty);
+            const ang = Math.atan2(hy - ty, hx - tx);
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.rotate(ang);
+            if (pin.state === 'in') {
+                ctx.strokeStyle = 'rgba(253, 224, 71,' + (0.22 + 0.18 * Math.sin(t * 4)) + ')';
+                ctx.lineWidth = T + 1.8;
+                ctx.lineCap = 'round';
+                line(0, 0, len, 0);
+            }
+            // abgerundete Spitze am Schwanzende (gespiegelt), dann der gekachelte Schaft
+            const tipW = Math.min(len * 0.5, T * tip.naturalWidth / tip.naturalHeight * 0.45);
+            ctx.save();
+            ctx.scale(-1, 1);
+            ctx.drawImage(tip, tip.naturalWidth * 0.55, 0, tip.naturalWidth * 0.45, tip.naturalHeight, -tipW, -T / 2, tipW, T);
+            ctx.restore();
+            tileX(tile, tipW - 0.05, -T / 2, len - tipW + 0.05, T);
+            ctx.restore();
+
+            // Griff: goldener Ring mit Schleife, bleibt aufrecht
+            const gx = Math.max(2.8, Math.min(E.W - 2.8, hx + pin.dir[0] * 2.4));
+            const gy = Math.max(2.8, Math.min(E.H - 2.8, hy + pin.dir[1] * 2.4));
+            const d = 5.4;                                   // Ring-Durchmesser
+            const rw = d, rh = d * ring.naturalHeight / ring.naturalWidth;
+            const ringCy = rh - rw / 2;                       // Kreismitte liegt unten im Bild
+            if (pin.state === 'in') {
+                ctx.globalAlpha = 0.55 + 0.45 * Math.sin(t * 4);
+                const gd = d * 1.75;
+                ctx.drawImage(glow, gx - gd / 2, gy - gd * 0.56, gd, gd * glow.naturalHeight / glow.naturalWidth);
+                ctx.globalAlpha = 1;
+            }
+            ctx.drawImage(ring, gx - rw / 2, gy - ringCy, rw, rh);
+            ctx.font = 'bold 2.3px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 0.6;
+            ctx.strokeStyle = '#78350f';
+            ctx.strokeText(pin.id, gx, gy + 0.15);
+            ctx.fillStyle = '#fff7d6';
+            ctx.fillText(pin.id, gx, gy + 0.15);
+        });
+        return true;
+    }
+
+    function sParticle(q, i) {
+        let img, w, h;
+        if (q.t === 'gift') {
+            img = spr(GIFT_SPRITES[q.hue % 5]);
+            if (!img) return false;
+            w = E.R * 2.05;
+            h = w * img.naturalHeight / img.naturalWidth;
+        } else {
+            img = spr(q.t === 'snow' ? (i % 3 ? 'snow-1' : 'snow-2') : (i % 4 ? 'coal-1' : 'coal-2'));
+            if (!img) return false;
+            w = h = E.R * 2.1;
+        }
+        ctx.save();
+        ctx.translate(q.x, q.y);
+        ctx.rotate(q.t === 'gift' ? q.rot * 0.25 : q.rot);
+        ctx.drawImage(img, -w / 2, -h / 2 - (q.t === 'gift' ? 0.15 : 0), w, h);
+        ctx.restore();
+        return true;
+    }
+
     function drawFx(dt) {
         fx = fx.filter(function (p) {
             p.age += dt;
@@ -467,7 +752,15 @@
             if (p.kind === 'spark' || p.kind === 'bit') p.vy += 60 * dt;
             const a = 1 - p.age / p.life;
             ctx.globalAlpha = a;
-            if (p.kind === 'smoke' || p.kind === 'steam') {
+            const puff = (p.kind === 'smoke' || p.kind === 'steam') && spr(p.kind);
+            const spark = p.kind === 'spark' && spr('spark');
+            if (puff) {
+                const s = 2 + p.age * 6;
+                ctx.globalAlpha = a * 0.8;
+                ctx.drawImage(puff, p.x - s / 2, p.y - s / 2, s, s);
+            } else if (spark) {
+                ctx.drawImage(spark, p.x - 0.8, p.y - 0.8, 1.6, 1.7);
+            } else if (p.kind === 'smoke' || p.kind === 'steam') {
                 ctx.fillStyle = p.kind === 'steam' ? 'rgba(226,232,240,0.8)' : 'rgba(71,85,105,0.7)';
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, 1 + p.age * 3, 0, Math.PI * 2);
@@ -486,13 +779,17 @@
 
     function draw(t, dt) {
         ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
-        drawBackground(t);
-        drawFire(t);
-        drawShredder(t);
-        drawWalls();
-        drawSack();
-        sim.p.forEach(function (q) { if (q.alive) drawParticle(q); });
-        drawPins(t);
+        // Mit Grafiken: Kamin und Schredder liegen über den Wänden (sie verdecken die Zonen-Wände),
+        // der Sack hat eine Rückseite hinter und eine Vorderseite über den Teilchen.
+        if (!sBackground()) drawBackground(t);
+        const sackSprite = sSackBack();
+        if (!sWalls()) drawWalls();
+        if (!sFire(t)) drawFire(t);
+        if (!sShredder(t)) drawShredder(t);
+        if (!sackSprite) drawSack();
+        sim.p.forEach(function (q, i) { if (q.alive && !sParticle(q, i)) drawParticle(q); });
+        if (sackSprite) sSackFront();
+        if (!sPins(t)) drawPins(t);
         drawFx(dt);
     }
 
@@ -502,7 +799,10 @@
         const r = sim.result();
         const need = Math.ceil(sim.level.need * r.gifts);
         const stars = document.getElementById('resultStars');
-        stars.innerHTML = [1, 2, 3].map(function (i) { return '<span class="' + (i <= r.stars ? '' : 'off') + '">⭐</span>'; }).join('');
+        stars.innerHTML = [1, 2, 3].map(function (i) {
+            const on = i <= r.stars;
+            return '<img src="assets/sprites/pins/star-' + (on ? 'on' : 'off') + '.webp" alt="' + (on ? '★' : '☆') + '" class="' + (on ? 'on' : 'off') + '" style="animation-delay:' + (i * 0.18) + 's">';
+        }).join('');
         const title = document.getElementById('resultTitle');
         const text = document.getElementById('resultText');
         const main = document.getElementById('resultMain');

@@ -14,10 +14,10 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="door.css?v=202612091641" />
-    <link rel="stylesheet" href="lights.css?v=202612091641" />
-    <link rel="stylesheet" href="styles.css?v=202612091641" />
-    <link rel="stylesheet" href="pins.css?v=202612091641" />
+    <link rel="stylesheet" href="door.css?v=202612091820" />
+    <link rel="stylesheet" href="lights.css?v=202612091820" />
+    <link rel="stylesheet" href="styles.css?v=202612091820" />
+    <link rel="stylesheet" href="pins.css?v=202612091820" />
 </head>
 
 <body data-door="10" data-selfcheck="#levelDots .dot">
@@ -77,7 +77,11 @@
         </header>
 
         <div id="stageWrap" class="stage-wrap">
-            <canvas id="pinsCanvas" class="pins-canvas" aria-label="Spielfeld – tippe auf eine Zuckerstange, um sie herauszuziehen"></canvas>
+            <div class="stage">
+                <canvas id="pinsCanvas" class="pins-canvas" aria-label="Spielfeld – tippe auf eine Zuckerstange, um sie herauszuziehen"></canvas>
+                <img class="stage-holly left" src="assets/sprites/pins/holly.webp" alt="" aria-hidden="true" />
+                <img class="stage-holly right" src="assets/sprites/pins/holly.webp" alt="" aria-hidden="true" />
+            </div>
         </div>
 
         <div class="pins-foot">
@@ -91,7 +95,8 @@
 
     <!-- Anleitung -->
     <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-        <div class="modal-card">
+        <div class="modal-card pins-card">
+            <img class="card-garland" src="assets/sprites/pins/garland.webp" alt="" aria-hidden="true" />
             <div class="modal-emoji">🍬🎁🛷</div>
             <h2 id="helpTitle" class="modal-title">So geht's</h2>
             <ul class="help-list">
@@ -108,7 +113,8 @@
 
     <!-- Ergebnis -->
     <div id="resultModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
-        <div class="modal-card">
+        <div class="modal-card pins-card">
+            <img class="card-elf" src="assets/sprites/pins/elf.webp" alt="" aria-hidden="true" />
             <div id="resultStars" class="result-stars"></div>
             <h2 id="resultTitle" class="modal-title"></h2>
             <p id="resultText" class="modal-text"></p>
@@ -117,10 +123,10 @@
         </div>
     </div>
 
-    <script src="music.js?v=202612091641"></script>
-    <script src="effects.js?v=202612091641"></script>
-    <script src="pins-engine.js?v=202612091641"></script>
-    <script src="pins.js?v=202612091641"></script>
+    <script src="music.js?v=202612091820"></script>
+    <script src="effects.js?v=202612091820"></script>
+    <script src="pins-engine.js?v=202612091820"></script>
+    <script src="pins.js?v=202612091820"></script>
     <script>
         /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
            altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und

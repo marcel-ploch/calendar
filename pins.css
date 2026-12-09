@@ -155,17 +155,99 @@
 }
 
 .result-stars {
-    font-size: 40px;
-    letter-spacing: 4px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 4px;
+    min-height: 8px;
     margin-bottom: 4px;
 }
 
-.result-stars .off {
-    filter: grayscale(1) brightness(0.6);
-    opacity: 0.45;
+.result-stars img {
+    width: 58px;
+    height: auto;
+    animation: starPop 0.5s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+
+.result-stars img:nth-child(2) {
+    width: 70px;
+}
+
+.result-stars img.on {
+    filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.75));
+}
+
+@keyframes starPop {
+    from {
+        transform: scale(0.2) rotate(-25deg);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1) rotate(0);
+        opacity: 1;
+    }
+}
+
+/* Deko rund ums Spielfeld */
+.stage {
+    position: relative;
+    line-height: 0;
+}
+
+.stage-holly {
+    position: absolute;
+    top: -12px;
+    width: 54px;
+    height: auto;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+}
+
+.stage-holly.left {
+    left: -12px;
+}
+
+.stage-holly.right {
+    right: -12px;
+    transform: scaleX(-1);
+}
+
+/* Elf schaut über das Ergebnis-Fenster, Lichterkette über der Anleitung */
+.pins-card {
+    margin-top: 40px;
+}
+
+.card-elf {
+    position: absolute;
+    right: 22px;
+    top: -86px;
+    width: 108px;
+    height: auto;
+    pointer-events: none;
+}
+
+#helpModal .modal-card {
+    padding-top: 58px;
+}
+
+.card-garland {
+    position: absolute;
+    left: 50%;
+    top: -44px;
+    width: 66%;
+    height: auto;
+    transform: translateX(-50%);
+    pointer-events: none;
 }
 
 .result-retry {
     margin-top: 8px;
     margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .result-stars img {
+        animation: none;
+    }
 }
