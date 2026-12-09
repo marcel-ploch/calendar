@@ -1,0 +1,171 @@
+/* =========================================================
+   Türchen 10 – Ab in den Sack! (Zuckerstangen-Knobelei)
+   ========================================================= */
+.pins-page {
+    position: relative;
+    z-index: 1;
+    max-width: 520px;
+    margin: 0 auto;
+    height: 100vh;
+    height: 100dvh;
+    box-sizing: border-box;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.pins-head {
+    width: 100%;
+    text-align: center;
+    padding: 0 46px;
+    box-sizing: border-box;
+}
+
+.pins-head h1 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--gold-light);
+    text-shadow: 0 2px 0 #78350f;
+    line-height: 1.1;
+}
+
+.pins-head h1 small {
+    display: block;
+    font-size: 14px;
+    font-style: italic;
+    font-weight: 600;
+    color: #fcd9a0;
+    text-shadow: none;
+}
+
+.level-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 8px 0 4px;
+}
+
+.level-dots .dot {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 4px;
+    border-radius: 999px;
+    border: 2px solid rgba(252, 249, 242, 0.35);
+    background: rgba(11, 31, 23, 0.7);
+    color: #fef3c7;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.level-dots .dot.done {
+    border-color: #fbbf24;
+    background: rgba(180, 83, 9, 0.55);
+}
+
+.level-dots .dot.current {
+    border-color: #fde047;
+    background: #b45309;
+    box-shadow: 0 0 10px rgba(253, 224, 71, 0.7);
+}
+
+.level-dots .dot:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.level-intro {
+    margin: 2px 0 0;
+    min-height: 2.6em;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: #d1fae5;
+}
+
+.stage-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 4px;
+}
+
+.pins-canvas {
+    display: block;
+    border-radius: 18px;
+    border: 3px solid #d97706;
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55);
+    touch-action: none;
+    cursor: pointer;
+}
+
+.pins-foot {
+    width: 100%;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.pins-stats {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(11, 31, 23, 0.75);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    color: #fef3c7;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.pins-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.pins-btn {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(252, 249, 242, 0.35);
+    background: rgba(11, 31, 23, 0.75);
+    color: var(--cream);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.help-list {
+    margin: 0 0 16px;
+    padding-left: 20px;
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #334155;
+}
+
+.help-list li {
+    margin-bottom: 5px;
+}
+
+.result-stars {
+    font-size: 40px;
+    letter-spacing: 4px;
+    margin-bottom: 4px;
+}
+
+.result-stars .off {
+    filter: grayscale(1) brightness(0.6);
+    opacity: 0.45;
+}
+
+.result-retry {
+    margin-top: 8px;
+    margin-bottom: 0;
+}

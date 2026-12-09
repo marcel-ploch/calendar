@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Türchen 10 – Geschenke-Rutsche</title>
+    <meta name="description" content="Adventskalender Türchen 10: Zieh die Zuckerstangen in der richtigen Reihenfolge, damit die Geschenke im Sack landen." />
+    <meta name="theme-color" content="#0b1f17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Advent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="door.css?v=202612091641" />
+    <link rel="stylesheet" href="lights.css?v=202612091641" />
+    <link rel="stylesheet" href="styles.css?v=202612091641" />
+    <link rel="stylesheet" href="pins.css?v=202612091641" />
+</head>
+
+<body data-door="10" data-selfcheck="#levelDots .dot">
+    <div id="snowContainer" aria-hidden="true"></div>
+
+    <!-- Adventskalender: Türchen 10 öffnen -->
+    <div id="doorOverlay" class="door-overlay">
+        <h2 class="door-intro-title">Adventskalender</h2>
+        <div class="advent-board">
+            <div class="advent-board-head">DEZEMBER</div>
+            <div id="doorFrame" class="door-frame">
+                <div class="door-inside" aria-hidden="true">
+                    <!-- Zuckerstange hält Geschenke über einem Sack -->
+                    <svg class="door-inside-icon" viewBox="0 0 100 100">
+                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#e8eef6" stroke="#b45309" stroke-width="3" />
+                        <rect x="26" y="14" width="8" height="8" rx="1.5" fill="#dc2626" /><rect x="36" y="12" width="8" height="8" rx="1.5" fill="#16a34a" />
+                        <rect x="46" y="15" width="8" height="8" rx="1.5" fill="#2563eb" /><rect x="56" y="13" width="8" height="8" rx="1.5" fill="#f59e0b" />
+                        <rect x="31" y="22" width="8" height="8" rx="1.5" fill="#9333ea" /><rect x="41" y="22" width="8" height="8" rx="1.5" fill="#dc2626" />
+                        <rect x="51" y="23" width="8" height="8" rx="1.5" fill="#16a34a" />
+                        <line x1="18" y1="34" x2="80" y2="34" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+                        <line x1="18" y1="34" x2="80" y2="34" stroke="#dc2626" stroke-width="5" stroke-dasharray="4 4" />
+                        <circle cx="84" cy="34" r="5" fill="none" stroke="#d97706" stroke-width="3" />
+                        <path d="M30 70 Q28 56 40 54 L60 54 Q72 56 70 70 Q72 90 50 90 Q28 90 30 70 Z" fill="#b91c1c" />
+                        <path d="M38 56 Q50 62 62 56" stroke="#fbbf24" stroke-width="3" fill="none" />
+                        <path d="M50 40 L50 50 M45 45 L50 50 L55 45" stroke="#334155" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                    </svg>
+                    <div class="door-inside-text">Ab in den Sack!</div>
+                </div>
+                <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 10 öffnen">
+                    <span class="door-face">
+                        <span class="door-number">10</span>
+                        <span class="door-star" aria-hidden="true">⭐</span>
+                        <span class="door-knob" aria-hidden="true"></span>
+                        <span class="door-padlock" aria-hidden="true">🔒</span>
+                    </span>
+                    <span class="door-back" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+        <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+        <div id="doorLock" class="door-lock" role="status" aria-live="polite">
+            <strong>🔒 Noch ein bisschen Geduld!</strong>
+            <span>Dieses Türchen darf erst am <b>10. Dezember</b> geöffnet werden.</span>
+            <span id="doorCountdown" class="door-countdown"></span>
+        </div>
+    </div>
+
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+    <a href="./" class="home-link" aria-label="Zurück zum Elfenhaus">🏠</a>
+    <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik ausschalten" aria-pressed="true">🔊</button>
+
+    <div class="pins-page">
+        <header class="pins-head">
+            <h1>Türchen 10<small>Ab in den Sack!</small></h1>
+            <div id="levelDots" class="level-dots" aria-label="Level"></div>
+            <p id="levelIntro" class="level-intro"></p>
+        </header>
+
+        <div id="stageWrap" class="stage-wrap">
+            <canvas id="pinsCanvas" class="pins-canvas" aria-label="Spielfeld – tippe auf eine Zuckerstange, um sie herauszuziehen"></canvas>
+        </div>
+
+        <div class="pins-foot">
+            <div id="pinsStats" class="pins-stats">🎁 0 / 0 im Sack</div>
+            <div class="pins-actions">
+                <button id="pinsHelp" type="button" class="pins-btn">❔ So geht's</button>
+                <button id="pinsRestart" type="button" class="pins-btn">↺ Neu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anleitung -->
+    <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="modal-card">
+            <div class="modal-emoji">🍬🎁🛷</div>
+            <h2 id="helpTitle" class="modal-title">So geht's</h2>
+            <ul class="help-list">
+                <li><b>Tippe eine Zuckerstange an</b> – sie wird herausgezogen und gibt den Weg frei.</li>
+                <li>Die Geschenke sollen <b>in den Sack</b> auf dem Schlitten fallen.</li>
+                <li>🔥 <b>Feuer</b> verbrennt Geschenke – <b>Schneebälle</b> löschen es.</li>
+                <li>⚙️ Der <b>Schredder</b> zerlegt alles, was hineinfällt.</li>
+                <li>⚫ <b>Kohle</b> darf nicht in den Sack – die gehört ins Feuer oder in den Schredder.</li>
+                <li>Die <b>Reihenfolge</b> entscheidet! Erst überlegen, dann ziehen.</li>
+            </ul>
+            <button type="button" class="modal-btn" data-close>Los geht's!</button>
+        </div>
+    </div>
+
+    <!-- Ergebnis -->
+    <div id="resultModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <div class="modal-card">
+            <div id="resultStars" class="result-stars"></div>
+            <h2 id="resultTitle" class="modal-title"></h2>
+            <p id="resultText" class="modal-text"></p>
+            <button id="resultMain" type="button" class="modal-btn"></button>
+            <button id="resultRetry" type="button" class="modal-btn secondary result-retry">↺ Nochmal</button>
+        </div>
+    </div>
+
+    <script src="music.js?v=202612091641"></script>
+    <script src="effects.js?v=202612091641"></script>
+    <script src="pins-engine.js?v=202612091641"></script>
+    <script src="pins.js?v=202612091641"></script>
+    <script>
+        /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
+           altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und
+           Speicher leeren und neu laden. */
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var sel = document.body.getAttribute('data-selfcheck');
+                if (!sel || document.querySelector(sel)) return;
+                var key = 'selbstheilung_' + location.pathname;
+                try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+                var jobs = [];
+                if ('serviceWorker' in navigator) {
+                    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+                    }));
+                }
+                if (window.caches) {
+                    jobs.push(caches.keys().then(function (ks) {
+                        return Promise.all(ks.filter(function (k) { return k !== 'elfenhaus-meta'; }).map(function (k) { return caches.delete(k); }));
+                    }));
+                }
+                Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+            }, 2500);
+        });
+    </script>
+</body>
+
+</html>
