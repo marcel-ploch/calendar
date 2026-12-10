@@ -161,11 +161,12 @@ let elfGltf = null;
 /* ------------------------------------------------------------------ Spielstand speichern */
 const SAVE_KEY = 'tuerchen12_dorf_v1';
 let started = false;
+let resetting = false;          // nach „Dorf neu beginnen“ nichts mehr speichern
 function loadSave() {
     try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || null; } catch (e) { return null; }
 }
 function save() {
-    if (!player) return;
+    if (!player || resetting) return;
     const done = pads.filter(function (p) { return p.done; }).length;
     const cur = pads.find(function (p) { return p.active; });
     try {
@@ -1091,6 +1092,7 @@ document.getElementById('startBtn').addEventListener('click', function () {
     document.getElementById('startModal').classList.remove('open');
 });
 document.getElementById('resetBtn').addEventListener('click', function () {
+    resetting = true;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* optional */ }
     location.reload();
 });
