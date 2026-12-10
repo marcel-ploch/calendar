@@ -19,6 +19,7 @@
         8: { url: 'tuerchen-8.html', label: 'zur Wortschlange' },
         10: { url: 'tuerchen-10.html', label: 'zur Geschenke-Rutsche' },
         11: { url: 'tuerchen-11.html', label: 'zum Elfen-Lieferdienst' },
+        12: { url: 'tuerchen-12.html', label: 'zum Wichteldorf' },
         4: {
             letter: true,
             label: 'Brief mit Gedicht lesen',

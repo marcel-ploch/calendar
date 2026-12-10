@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <title>Türchen 12 – Wichteldorf</title>
+    <meta name="description" content="Adventskalender Türchen 12: Baue dein eigenes Wichteldorf – Geschenke, Süßigkeiten und geschmückte Tannen für den Weihnachtsschlitten." />
+    <meta name="theme-color" content="#0b1f17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Advent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="door.css?v=202612100951" />
+    <link rel="stylesheet" href="lights.css?v=202612100951" />
+    <link rel="stylesheet" href="styles.css?v=202612100951" />
+    <link rel="stylesheet" href="dorf.css?v=202612100951" />
+</head>
+
+<body data-door="12" data-selfcheck="#stage canvas">
+    <!-- Adventskalender: Türchen 12 öffnen -->
+    <div id="doorOverlay" class="door-overlay">
+        <h2 class="door-intro-title">Adventskalender</h2>
+        <div class="advent-board">
+            <div class="advent-board-head">DEZEMBER</div>
+            <div id="doorFrame" class="door-frame">
+                <div class="door-inside" aria-hidden="true">
+                    <!-- kleines Dorf mit drei Häusern im Schnee -->
+                    <svg class="door-inside-icon" viewBox="0 0 100 100">
+                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#16324f" stroke="#b45309" stroke-width="3" />
+                        <rect x="4" y="70" width="92" height="26" rx="4" fill="#eef4fb" />
+                        <g>
+                            <rect x="10" y="50" width="24" height="22" fill="#c8744a" />
+                            <path d="M6 52 L22 36 L38 52 Z" fill="#dc2626" />
+                            <rect x="19" y="60" width="7" height="12" fill="#2f7d46" />
+                        </g>
+                        <g>
+                            <rect x="38" y="44" width="26" height="28" fill="#c8744a" />
+                            <path d="M34 46 L51 28 L68 46 Z" fill="#ec4899" />
+                            <rect x="47" y="58" width="8" height="14" fill="#2f7d46" />
+                        </g>
+                        <g>
+                            <rect x="68" y="52" width="22" height="20" fill="#c8744a" />
+                            <path d="M64 54 L79 39 L94 54 Z" fill="#16a34a" />
+                            <rect x="76" y="62" width="6" height="10" fill="#2f7d46" />
+                        </g>
+                        <g fill="#fde047">
+                            <circle cx="12" cy="52" r="1.6" /><circle cx="20" cy="52" r="1.6" /><circle cx="28" cy="52" r="1.6" />
+                            <circle cx="42" cy="46" r="1.6" /><circle cx="51" cy="46" r="1.6" /><circle cx="60" cy="46" r="1.6" />
+                            <circle cx="72" cy="54" r="1.6" /><circle cx="80" cy="54" r="1.6" /><circle cx="88" cy="54" r="1.6" />
+                        </g>
+                        <circle cx="20" cy="14" r="1.4" fill="#fff" /><circle cx="70" cy="12" r="1.4" fill="#fff" /><circle cx="86" cy="24" r="1.4" fill="#fff" /><circle cx="44" cy="18" r="1.4" fill="#fff" />
+                    </svg>
+                    <div class="door-inside-text">Dein Wichteldorf!</div>
+                </div>
+                <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 12 öffnen">
+                    <span class="door-face">
+                        <span class="door-number">12</span>
+                        <span class="door-star" aria-hidden="true">⭐</span>
+                        <span class="door-knob" aria-hidden="true"></span>
+                        <span class="door-padlock" aria-hidden="true">🔒</span>
+                    </span>
+                    <span class="door-back" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+        <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+        <div id="doorLock" class="door-lock" role="status" aria-live="polite">
+            <strong>🔒 Noch ein bisschen Geduld!</strong>
+            <span>Dieses Türchen darf erst am <b>12. Dezember</b> geöffnet werden.</span>
+            <span id="doorCountdown" class="door-countdown"></span>
+        </div>
+    </div>
+
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+    <a href="./" class="home-link" aria-label="Zurück zum Elfenhaus">🏠</a>
+    <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik ausschalten" aria-pressed="true">🔊</button>
+
+    <!-- Spiel -->
+    <div class="dorf-page">
+        <div id="stage" class="dorf-stage" aria-label="Spielfeld – wische, um den Elfen zu steuern"></div>
+        <div class="dorf-loading" id="loading">🎄 Das Wichteldorf wird aufgebaut …</div>
+        <div class="dorf-hud" aria-live="polite">
+            <span class="dorf-chip" id="coins">🍪 0</span>
+            <span class="dorf-chip small" id="delivered">🎁 0 ausgeliefert</span>
+        </div>
+        <div class="dorf-joy" id="joy"><i></i></div>
+        <div class="dorf-hint" id="hint">👆 Wische, um den Elfen zu steuern</div>
+        <div class="dorf-toast" id="toast"></div>
+    </div>
+
+    <!-- Start -->
+    <div id="startModal" class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+        <div class="modal-card">
+            <div class="modal-emoji">🧝🏘️🛷</div>
+            <h2 id="startTitle" class="modal-title">Das Wichteldorf</h2>
+            <ul class="dorf-help">
+                <li><b>Wische</b> in eine Richtung – dein Elf läuft los.</li>
+                <li>Hol die Waren von den <b>Theken</b> vor den Häusern und bring sie zum <b>Schlitten</b> 🛷. Jede Ware bringt Plätzchen 🍪.</li>
+                <li>Stell dich auf die <b>Freischalt-Felder</b>: So eröffnest du neue Häuser – <b>Zuckerbäckerei</b> 🍭, <b>Tannen-Schmückerei</b> 🎄 und die <b>Große-Geschenke-Halle</b> 🎀 – und holst Helfer-Elfen.</li>
+                <li>Ist der Schlitten voll, fährt er los und kommt leer zurück.</li>
+                <li>Dein Dorf wird gespeichert – du kannst jederzeit weiterbauen.</li>
+            </ul>
+            <button id="startBtn" type="button" class="modal-btn">Los geht's!</button>
+            <button id="resetBtn" type="button" class="dorf-reset" hidden>Dorf neu beginnen</button>
+        </div>
+    </div>
+
+    <script src="music.js?v=202612100951"></script>
+    <script src="effects.js?v=202612100951"></script>
+    <script type="module" src="dorf.js?v=202612100951"></script>
+    <script>
+        /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
+           altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und
+           Speicher leeren und neu laden. */
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var sel = document.body.getAttribute('data-selfcheck');
+                if (!sel || document.querySelector(sel)) return;
+                var key = 'selbstheilung_' + location.pathname;
+                try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+                var jobs = [];
+                if ('serviceWorker' in navigator) {
+                    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+                    }));
+                }
+                if (window.caches) {
+                    jobs.push(caches.keys().then(function (ks) {
+                        return Promise.all(ks.filter(function (k) { return k !== 'elfenhaus-meta'; }).map(function (k) { return caches.delete(k); }));
+                    }));
+                }
+                Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+            }, 2500);
+        });
+    </script>
+</body>
+</html>
