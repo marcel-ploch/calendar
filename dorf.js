@@ -392,7 +392,7 @@ function stationSlot(st, i) {
 /* ------------------------------------------------------------------ Schlitten */
 function sledSlot(i) {
     const col = i % 2, row = Math.floor(i / 2) % 4, layer = Math.floor(i / 8);
-    return new THREE.Vector3(-0.16 + col * 0.32, 0.45 + layer * 0.3, -0.55 + row * 0.36);
+    return new THREE.Vector3(-0.18 + col * 0.36, 0.56 + layer * 0.3, -0.42 + row * 0.33);
 }
 function sledDeparts() {
     sled.mode = 'leaving';
@@ -421,8 +421,11 @@ function updateSled(dt, t) {
         if (g.position.z <= SLED_HOME_Z) { g.position.z = SLED_HOME_Z; sled.mode = 'ready'; sled.box.off = false; }
     }
     const moving = sled.mode === 'leaving' || sled.mode === 'coming';
-    sled.deer.position.y = moving ? Math.abs(Math.sin(t * 12)) * 0.12 : 0;
-    sled.deer.rotation.x = moving ? Math.sin(t * 12) * 0.06 : 0;
+    sled.deer.forEach(function (d, i) {
+        const ph = t * 12 + i * 1.3;
+        d.position.y = moving ? Math.abs(Math.sin(ph)) * 0.12 : Math.abs(Math.sin(t * 1.5 + i)) * 0.01;
+        d.rotation.x = moving ? Math.sin(ph) * 0.06 : 0;
+    });
 }
 
 /* ------------------------------------------------------------------ Freischalt-Felder */
@@ -749,41 +752,202 @@ function updateFestive(dt, t) {
     snow.position.set(Math.round(player.root.position.x), 0, Math.round(player.root.position.z));
 }
 
+/* ------------------------------------------------------------------ Kopfsteinpflaster */
+let cobbleCanvas = null;
+function cobbleCanvasMake() {
+    // graue Pflastersteine in versetzten Reihen, dunkle Fugen, ein paar Schneeflocken in den Fugen
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const g = c.getContext('2d');
+    const rand = rng(1212);
+    g.fillStyle = '#5b6270';
+    g.fillRect(0, 0, 512, 512);
+    const rows = 8, rh = 512 / rows;
+    for (let r = 0; r < rows; r++) {
+        let x = r % 2 ? -rh * 0.5 : 0;
+        while (x < 512) {
+            const w = rh * (0.85 + rand() * 0.5);
+            const shade = 150 + Math.floor(rand() * 50);
+            const tint = Math.floor(rand() * 10);
+            for (const ox of [-512, 0, 512]) {             // nahtlos kachelbar: über die Ränder hinaus wiederholen
+                const bx = x + ox + 3, by = r * rh + 3, bw = w - 6, bh = rh - 6;
+                if (bx > 512 || bx + bw < 0) continue;
+                g.fillStyle = 'rgb(' + (shade - tint) + ',' + (shade - tint + 3) + ',' + (shade + 8) + ')';
+                g.beginPath(); g.roundRect(bx, by, bw, bh, 12); g.fill();
+                // leichte Wölbung: heller oben links, dunkler unten rechts
+                const grd = g.createLinearGradient(bx, by, bx + bw, by + bh);
+                grd.addColorStop(0, 'rgba(255,255,255,0.22)');
+                grd.addColorStop(0.5, 'rgba(255,255,255,0)');
+                grd.addColorStop(1, 'rgba(0,0,0,0.22)');
+                g.fillStyle = grd;
+                g.beginPath(); g.roundRect(bx, by, bw, bh, 12); g.fill();
+            }
+            x += w;
+        }
+    }
+    // Schnee in den Fugen
+    g.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let i = 0; i < 260; i++) {
+        const y = Math.floor(rand() * rows) * rh + (rand() < 0.5 ? 1 : rh - 2), x = rand() * 512;
+        g.beginPath(); g.ellipse(x, y, 3 + rand() * 9, 1.5 + rand() * 2.5, 0, 0, Math.PI * 2); g.fill();
+    }
+    return c;
+}
+function cobbleMat(w, h) {
+    if (!cobbleCanvas) cobbleCanvas = cobbleCanvasMake();
+    const tex = new THREE.CanvasTexture(cobbleCanvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(w / 1.4, h / 1.4);                 // ein Texturfeld ≈ 1,4 m
+    tex.anisotropy = 4;
+    const bump = new THREE.CanvasTexture(cobbleCanvas);
+    bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+    bump.repeat.copy(tex.repeat);
+    return new THREE.MeshStandardMaterial({ map: tex, bumpMap: bump, bumpScale: 2.5, roughness: 0.92, metalness: 0 });
+}
+function paving(x, z, w, h, y, curb) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), cobbleMat(w, h));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    scene.add(m);
+    if (curb) {
+        const cm = new THREE.MeshStandardMaterial({ color: 0xb8bec8, roughness: 0.85 });
+        [-1, 1].forEach(function (s) {
+            const k = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, h), cm);
+            k.position.set(x + s * (w / 2 + 0.07), 0.045, z);
+            k.receiveShadow = true;
+            scene.add(k);
+        });
+    }
+}
+
+/* ------------------------------------------------------------------ Prunkschlitten */
+function buildSled() {
+    const g = new THREE.Group();
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe0aa2a, metalness: 0.85, roughness: 0.28 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xb3121b, metalness: 0.1, roughness: 0.35 });
+    const velvet = new THREE.MeshStandardMaterial({ color: 0x6d0f1a, roughness: 0.95 });
+    // Kufen: gold, vorne zu einer Schnecke eingerollt
+    [-0.42, 0.42].forEach(function (x) {
+        const pts = [[1.05, 0.14], [0.85, 0.03], [0.3, 0.0], [-0.6, 0.0], [-1.0, 0.08], [-1.22, 0.32], [-1.2, 0.58], [-1.02, 0.66], [-0.9, 0.52], [-1.0, 0.42], [-1.08, 0.5]]
+            .map(function (q) { return new THREE.Vector3(x, q[1], q[0]); });
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.035, 8, false), gold);
+        g.add(tube);
+        [-0.55, 0.0, 0.6].forEach(function (z) {
+            const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 8), gold);
+            strut.position.set(x, 0.12, z);
+            g.add(strut);
+        });
+    });
+    // Schlittenkörper: Seitenprofil mit hoher Rückenlehne und geschwungenem Bug
+    const sh = new THREE.Shape();
+    sh.moveTo(0.95, 0.22);
+    sh.lineTo(-0.7, 0.22);
+    sh.quadraticCurveTo(-0.98, 0.26, -0.95, 0.52);
+    sh.quadraticCurveTo(-0.92, 0.72, -0.72, 0.66);
+    sh.quadraticCurveTo(-0.6, 0.52, -0.4, 0.52);
+    sh.lineTo(0.62, 0.52);
+    sh.quadraticCurveTo(0.74, 0.54, 0.76, 0.75);
+    sh.quadraticCurveTo(0.8, 1.12, 1.02, 1.08);
+    sh.quadraticCurveTo(1.1, 0.95, 1.02, 0.7);
+    sh.lineTo(0.95, 0.22);
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.84, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 16 }), red);
+    // Profil liegt in (x=z-Richtung, y); Extrusion entlang z → in Breitenrichtung drehen
+    body.geometry.rotateY(-Math.PI / 2);
+    body.geometry.translate(0.42, 0, 0);
+    g.add(body);
+    // Ladefläche (Samt) und goldene Zierleisten oben an beiden Seiten
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.03, 1.02), velvet);
+    deck.position.set(0, 0.54, 0.11);
+    g.add(deck);
+    const trimPts = [[-0.94, 0.53], [-0.92, 0.7], [-0.72, 0.68], [-0.4, 0.55], [0.62, 0.55], [0.77, 0.78], [0.82, 1.1], [1.02, 1.1]];
+    [-0.45, 0.45].forEach(function (x) {
+        const curve = new THREE.CatmullRomCurve3(trimPts.map(function (q) { return new THREE.Vector3(x, q[1], q[0]); }));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.025, 6, false), gold));
+        // Zierranke an der Seitenwand
+        const sw = new THREE.CatmullRomCurve3([[-0.5, 0.3], [-0.25, 0.42], [0, 0.3], [0.25, 0.42], [0.5, 0.3]].map(function (q) { return new THREE.Vector3(x * 1.07, q[1], q[0]); }));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(sw, 40, 0.015, 6, false), gold));
+    });
+    // goldener Stern auf der Rückenlehne (zeigt zur Kamera)
+    const star = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.07 : 0.16;
+        if (i === 0) star.moveTo(Math.cos(a) * r, Math.sin(a) * r); else star.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    const starM = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.03, bevelEnabled: false }), gold);
+    starM.position.set(0, 0.82, 1.08);
+    g.add(starM);
+    // Laternen vorne
+    [-0.4, 0.4].forEach(function (x) {
+        const l = prep(T.lantern.clone());
+        l.scale.setScalar(0.32);
+        l.position.set(x, 0.5, -0.7);
+        g.add(l);
+    });
+    // zwei Rentiere mit rotem Geschirr, goldenen Glöckchen und Zügeln
+    const deer = [];
+    const strapMat = new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.6 });
+    const reinMat = new THREE.LineBasicMaterial({ color: 0x7a1010 });
+    [-0.36, 0.36].forEach(function (x) {
+        const d = new THREE.Group();
+        const r = prep(T.reindeer.clone());
+        r.rotation.y = Math.PI;
+        d.add(r);
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.07, 0.1), strapMat);
+        strap.position.set(0, 0.62, 0.0);
+        d.add(strap);
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 16), strapMat);
+        collar.position.set(0, 0.82, -0.2);
+        collar.rotation.x = Math.PI / 2.4;
+        d.add(collar);
+        [-0.33, 0.33, 0].forEach(function (bx, k) {
+            const bell = new THREE.Mesh(new THREE.SphereGeometry(k === 2 ? 0.05 : 0.04, 10, 8), gold);
+            bell.position.set(bx, k === 2 ? 0.72 : 0.58, k === 2 ? -0.3 : 0.0);
+            d.add(bell);
+        });
+        d.position.set(x, 0, -2.0);
+        g.add(d);
+        deer.push(d);
+        const rein = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x * 0.7, 0.62, -0.75), new THREE.Vector3(x, 0.66, -1.75)]), reinMat);
+        g.add(rein);
+    });
+    prep(g);
+    return { group: g, deer: deer };
+}
+
 /* ------------------------------------------------------------------ Aufbau */
 function build() {
-    // Straße für den Schlitten (festgefahrener Schnee) und Dorfplatz
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 80), new THREE.MeshLambertMaterial({ color: 0xdbe4ef }));
-    road.rotation.x = -Math.PI / 2;
-    road.position.set(SLED_X, 0.005, 0);
-    road.receiveShadow = true;
-    scene.add(road);
-    const plaza = new THREE.Mesh(new THREE.CircleGeometry(3.2, 40), new THREE.MeshLambertMaterial({ color: 0xe4e9f1 }));
+    // gepflasterte Straße für den Schlitten, Dorfstraße vor den Häusern und Dorfplatz
+    paving(SLED_X, 0, 2.4, 80, 0.010, true);                       // Schlittenstraße mit Bordstein
+    paving(-1.6, -1.0, 12.4, 1.9, 0.007);                           // Dorfstraße vor den Theken
+    paving(-6.55, 0.3, 1.7, 2.7, 0.005);                            // Abzweig zur Großen-Geschenke-Halle
+    paving(SLED_X - 1.55, 0.4, 1.0, 3.0, 0.006);                    // Anschluss zur Ladestelle
+    const plaza = new THREE.Mesh(new THREE.CircleGeometry(2.6, 40), cobbleMat(5.2, 5.2));
     plaza.rotation.x = -Math.PI / 2;
-    plaza.position.set(-2.4, 0.004, 1.4);
+    plaza.position.set(-2.0, 0.003, 1.6);
     plaza.receiveShadow = true;
     scene.add(plaza);
 
     // großer geschmückter Baum in der Dorfmitte mit Geschenken drunter
-    put('tree-decorated-snow', 3.75, -5.0, 0.3, 1.7);
-    [['present-a-cube', 4.0, -3.9], ['present-b-round', 3.1, -4.1], ['present-a-rectangle', 3.5, -3.7]].forEach(function (q, k) { put(q[0], q[1], q[2], k, 0.6); });
+    put('tree-decorated-snow', 2.95, -6.0, 0.3, 1.45);
+    [['present-a-cube', 3.45, -5.1], ['present-b-round', 2.55, -5.15], ['present-a-rectangle', 3.0, -4.95]].forEach(function (q, k) { put(q[0], q[1], q[2], k, 0.6); });
     // Deko an der Lichtung
     put('snowman', -7.0, 4.2, 0.5, 0.85); put('snowman', 3.0, 4.6, -0.6, 0.75);
     put('tree-decorated-snow', -10.6, -4.6, 0.8, 1.1);
-    for (let z = -5; z <= 5; z += 2.5) put('lantern', SLED_X - 1.35, z + 0.7);
+    [-4.3, -1.8, 3.2, 5.7].forEach(function (z) { put('lantern', SLED_X - 1.45, z); });
     put('lantern', -6.6, 2.0); put('lantern', 0.6, 2.6);
     put('candy-cane-red', -4.6, 4.6); put('candy-cane-red', 0.4, 4.8);
 
     // Häuser: das erste steht schon, die anderen sind Bauplätze
     HOUSES.forEach(function (h, i) { if (i === 0) openHouse(h, false); else plotFor(h); });
 
-    // Schlitten mit Rentier an der Straße
-    const g = new THREE.Group();
-    const s = prep(T['sled-long'].clone()); s.scale.setScalar(1.6); g.add(s);
-    const deer = prep(T.reindeer.clone()); deer.position.set(0, 0, -1.6); deer.rotation.y = Math.PI; g.add(deer);
-    g.position.set(SLED_X, 0, SLED_HOME_Z);
-    scene.add(g);
-    const box = addBox(SLED_X - 0.5, SLED_HOME_Z - 2.05, SLED_X + 0.5, SLED_HOME_Z + 0.85);
-    sled = { box: box, load: [], group: g, deer: deer, mode: 'ready' };
+    // Prunkschlitten mit zwei Rentieren an der Straße
+    const ps = buildSled();
+    ps.group.position.set(SLED_X, 0, SLED_HOME_Z);
+    scene.add(ps.group);
+    const box = addBox(SLED_X - 0.6, SLED_HOME_Z - 2.75, SLED_X + 0.6, SLED_HOME_Z + 1.1);
+    sled = { box: box, load: [], group: ps.group, deer: ps.deer, mode: 'ready' };
 
     forest();
     player = makeElf(-1.0, -0.6, false);
