@@ -149,8 +149,8 @@ function productMesh(type) {
 
 /* ------------------------------------------------------------------ Spielzustand */
 const S = 1.2;                                   // Kachelgröße der Kenney-Wände
-const SLED_X = 5.0, SLED_HOME_Z = 0.4, SLED_CAP = 16;
-const state = { coins: 0, delivered: 0, turbo: 1 };
+const SLED_X = 5.0, SLED_HOME_Z = 0.4;
+const state = { coins: 0, delivered: 0, turbo: 1, sledCap: 16 };
 const stations = [];     // Häuser mit Theke: { type, box, pos, front, pile, rate, timer }
 let sled = null;
 const flyers = [];
@@ -159,7 +159,7 @@ let player = null;
 let elfGltf = null;
 
 /* ------------------------------------------------------------------ Spielstand speichern */
-const SAVE_KEY = 'tuerchen12_dorf_v1';
+const SAVE_KEY = 'tuerchen12_dorf_v2';
 let started = false;
 let resetting = false;          // nach „Dorf neu beginnen“ nichts mehr speichern
 function loadSave() {
@@ -347,7 +347,7 @@ function openHouse(h, animate) {
     const counter = buildCounter(h);
     const st = { house: h, type: h.type, box: counter.box, pos: counter.pos, counter: counter.group,
         front: localToWorld(h, 0, 2.75), along: localToWorld(h, 1, 0).sub(new THREE.Vector3(h.x, 0, h.z)),
-        pile: [], rate: h.rate, timer: 0 };
+        pile: [], rate: h.rate, timer: 0, max: 12, level: 1, group: g };
     stations.push(st);
     if (h.plot) { scene.remove(h.plot); h.plot = null; }
     if (animate) { g.scale.setScalar(0.01); counter.group.scale.setScalar(0.01); grows.push({ objs: [g, counter.group], t: 0 }); }
@@ -390,7 +390,7 @@ function heapSpot(f, rx, rz, hmax) {
         tilt: [(Math.random() - 0.5) * 0.9 * (0.3 + rn), Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.9 * (0.3 + rn)] };
 }
 function stationSlot(st, i) {
-    const q = heapSpot(i / 12, 0.55, 0.22, 0.32);
+    const q = heapSpot(Math.min(1, i / st.max), 0.55, 0.22, 0.26 + st.max / 60);
     const fwd = localToWorld(st.house, 0, 1).sub(new THREE.Vector3(st.house.x, 0, st.house.z));
     const p = st.pos.clone().add(st.along.clone().multiplyScalar(q.x)).add(fwd.multiplyScalar(q.z));
     p.y = 0.46 + q.y;
@@ -400,7 +400,7 @@ function stationSlot(st, i) {
 
 /* ------------------------------------------------------------------ Schlitten */
 function sledSlot(i) {
-    const q = heapSpot(i / SLED_CAP, 0.32, 0.46, 0.6);
+    const q = heapSpot(Math.min(1, i / state.sledCap), 0.32, 0.46, 0.45 + state.sledCap / 60);
     const v = new THREE.Vector3(q.x, 0.56 + q.y, 0.11 + q.z);
     v.tilt = q.tilt;
     return v;
@@ -409,7 +409,7 @@ function sledDeparts() {
     sled.mode = 'leaving';
     sled.v = 0;
     sled.box.off = true;
-    const bonus = 20 * state.turbo;
+    const bonus = Math.round(state.sledCap * 1.5) * state.turbo;
     state.coins += bonus;
     toast('🛷 Schlitten fährt los! +' + bonus + ' 🍪');
 }
@@ -531,7 +531,8 @@ function hud() {
         shownCoins = Math.floor(state.coins);
         coinsEl.textContent = '🍪 ' + shownCoins;
     }
-    delEl.textContent = '🎁 ' + state.delivered + ' ausgeliefert';
+    const built = pads.filter(function (p) { return p.done; }).length;
+    delEl.textContent = '🏘️ ' + built + '/' + pads.length + '  ·  🎁 ' + state.delivered;
 }
 const toastEl = document.getElementById('toast');
 let toastTimer = 0;
@@ -602,7 +603,7 @@ function pickup(e, dt) {
 function deliver(e, dt) {
     e.dropT = (e.dropT || 0) + dt;
     if (e.dropT < 0.12 || !e.carry.length) return;
-    if (sled.mode !== 'ready' || sled.load.length + flyers.length >= SLED_CAP) return;
+    if (sled.mode !== 'ready' || sled.load.length + flyers.length >= state.sledCap) return;
     if (boxDist(sled.box, e.root.position) > ELF_R + 0.5) return;
     e.dropT = 0;
     const item = e.carry.pop();
@@ -623,7 +624,7 @@ function updateFlyers(dt) {
             sled.load.push(f.mesh);
             state.coins += PRODUCTS[f.mesh.userData.type].value * state.turbo;
             state.delivered++;
-            if (sled.load.length >= SLED_CAP) sledDeparts();
+            if (sled.load.length >= state.sledCap) sledDeparts();
         }
     }
 }
@@ -960,6 +961,32 @@ function buildSled() {
     return { group: g, deer: deer };
 }
 
+/* ------------------------------------------------------------------ Sterne */
+function goldStar(r) {
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+        const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+        if (i === 0) sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: r * 0.25, bevelEnabled: true, bevelSize: r * 0.06, bevelThickness: r * 0.06, bevelSegments: 1 });
+    geo.center();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb300, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.3 }));
+    m.castShadow = true;
+    spinners.push(m);
+    return m;
+}
+const spinners = [];
+let finaleStar = null;
+function bigStar() {
+    finaleStar = goldStar(0.85);
+    finaleStar.material.emissiveIntensity = 1.2;
+    finaleStar.position.set(-2.0, 3.6, 1.0);
+    scene.add(finaleStar);
+    const glow = new THREE.PointLight(0xffd27a, 30, 14, 1.6);
+    glow.position.set(-2.0, 3.0, 1.2);
+    scene.add(glow);
+}
+
 /* ------------------------------------------------------------------ Aufbau */
 function build() {
     // gepflasterte Straße für den Schlitten, Dorfstraße vor den Häusern und Dorfplatz
@@ -1005,14 +1032,38 @@ function build() {
         return makePad({ x: x, z: z, cost: cost, icon: '🧝', msg: '🧝 Ein Helfer-Elf packt mit an!',
             onUnlock: function (silent) { const e = makeElf(x, z, true); if (!silent) e.cheer = 1; } });
     }
-    helperPad(0.4, 0.4, 25);
-    housePad(1, 60);
-    helperPad(-4.6, -0.4, 90);
-    housePad(2, 150);
-    helperPad(1.6, -0.6, 200);
-    housePad(3, 300);
-    makePad({ x: SLED_X, z: 3.4, cost: 400, icon: '🦌', msg: '🦌 Rentier-Turbo: doppelte Plätzchen!',
+    function upgradePad(i, cost) {
+        // Ausbaustufe 2: schnellere Herstellung, größerer Vorrat, goldener Stern auf dem Dach
+        const h = HOUSES[i];
+        const p = localToWorld(h, -1.8, 2.1);
+        return makePad({ x: p.x, z: p.z, cost: cost, icon: '⭐', msg: '⭐ ' + h.name + ' ausgebaut – schneller!',
+            onUnlock: function () {
+                const st = stations.find(function (q) { return q.house === h; });
+                if (!st) return;
+                st.level = 2; st.rate *= 0.55; st.max = 18;
+                const star = goldStar(0.32);
+                star.position.set(0, S + 1.18, 0);
+                st.group.add(star);
+            } });
+    }
+    helperPad(0.4, 0.4, 40);
+    housePad(1, 150);
+    upgradePad(0, 250);
+    helperPad(-4.4, -0.6, 400);
+    housePad(2, 700);
+    makePad({ x: SLED_X - 1.65, z: 2.5, cost: 1000, icon: '🛷', msg: '🛷 Großer Schlitten – doppelte Ladung!',
+        onUnlock: function () { state.sledCap = 28; } });
+    upgradePad(1, 1300);
+    helperPad(1.6, -0.6, 1700);
+    housePad(3, 2500);
+    upgradePad(2, 3200);
+    helperPad(-2.0, 2.4, 4000);
+    makePad({ x: SLED_X - 1.65, z: -2.9, cost: 5500, icon: '🦌', msg: '🦌 Rentier-Turbo: doppelte Plätzchen!',
         onUnlock: function () { state.turbo = 2; } });
+    upgradePad(3, 7000);
+    helperPad(-3.6, 0.6, 8500);
+    makePad({ x: -2.0, z: 1.2, cost: 12000, icon: '🌟', msg: '🌟 Der Weihnachtsstern leuchtet über dem Dorf!',
+        onUnlock: function () { bigStar(); } });
     activatePad(pads[0]);
     // gespeichertes Dorf wiederherstellen
     const sv = loadSave();
@@ -1037,7 +1088,7 @@ function loop() {
     const t = clock.elapsedTime;
     stations.forEach(function (st) {
         st.timer += dt;
-        if (st.timer >= st.rate && st.pile.length < 12) {
+        if (st.timer >= st.rate && st.pile.length < st.max) {
             st.timer = 0;
             const p = productMesh(st.type);
             const spot = stationSlot(st, st.pile.length);
@@ -1060,6 +1111,8 @@ function loop() {
     updateGrows(dt);
     updateSled(dt, t);
     updateFestive(dt, t);
+    spinners.forEach(function (m, i) { m.rotation.y = t * 1.2 + i; });
+    if (finaleStar) finaleStar.position.y = 3.6 + Math.sin(t * 1.3) * 0.2;
     camPos.copy(player.root.position).add(CAM_OFF);
     camera.position.lerp(camPos, Math.min(1, dt * 4));
     camera.lookAt(camera.position.x - CAM_OFF.x, 0.3, camera.position.z - CAM_OFF.z);
