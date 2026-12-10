@@ -59,8 +59,13 @@ const NATURE = ['PineTree_Snow_1', 'PineTree_Snow_2', 'PineTree_Snow_3', 'PineTr
     'CommonTree_Snow_1', 'CommonTree_Snow_2', 'CommonTree_Snow_3', 'BirchTree_Snow_1', 'BirchTree_Snow_2',
     'Bush_Snow_1', 'Bush_Snow_2', 'Rock_Snow_1', 'Rock_Snow_2', 'Rock_Snow_3', 'TreeStump_Snow', 'WoodLog_Snow'];
 const T = {}, N = {};
-function load(url) {
-    return new Promise(function (res, rej) { loader.load(url, res, undefined, rej); });
+function load(url, tries) {
+    // bei wackeligem Netz bis zu 4 Versuche, damit ein einzelnes Modell nicht das ganze Spiel blockiert
+    tries = tries || 0;
+    return new Promise(function (res, rej) { loader.load(url, res, undefined, rej); }).catch(function (err) {
+        if (tries >= 3) throw err;
+        return new Promise(function (r) { setTimeout(r, 400 * (tries + 1)); }).then(function () { return load(url, tries + 1); });
+    });
 }
 function prep(obj) {
     obj.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -490,6 +495,7 @@ function unlock(pad, silent) {
     pad.active = false;
     pad.mesh.visible = false;
     pad.onUnlock(silent);
+    setTreeLevel(pads.filter(function (p) { return p.done; }).length, !silent);
     const next = pads.find(function (p) { return !p.done && !p.active; });
     if (next) activatePad(next);
     if (silent) return;
@@ -688,7 +694,7 @@ function plant(name, list) {
         scene.add(im);
     });
 }
-const CLEARING = { x0: -11.6, x1: 7.4, z0: -6.6, z1: 6.2 };
+const CLEARING = { x0: -11.6, x1: 7.4, z0: -6.6, z1: 7.8 };
 function forest() {
     const rand = rng(20261224);
     const groups = {}, placed = [];
@@ -976,15 +982,164 @@ function goldStar(r) {
     return m;
 }
 const spinners = [];
-let finaleStar = null;
-function bigStar() {
-    finaleStar = goldStar(0.85);
-    finaleStar.material.emissiveIntensity = 1.2;
-    finaleStar.position.set(-2.0, 3.6, 1.0);
-    scene.add(finaleStar);
-    const glow = new THREE.PointLight(0xffd27a, 30, 14, 1.6);
-    glow.position.set(-2.0, 3.0, 1.2);
-    scene.add(glow);
+
+/* ------------------------------------------------------------------ Baum auf dem Dorfplatz
+   Wächst mit jeder Ausbaustufe (0–15) und wird immer festlicher geschmückt. */
+const TREE_X = -2.0, TREE_Z = 2.0, TREE_MAX = 15;
+const tree = { level: 0, scale: 0.5, target: 0.5, bounce: 0, group: null, inner: null, baubles: [], lights: [], garlands: [],
+    star: null, bigStar: null, glow: null, gifts: [], collider: null, mats: [], fade: 1 };
+function treeScaleFor(level) { return 0.5 + level * 0.1; }          // 0.5 → 2.0 (gut 4,5 m hoch)
+function buildPlazaTree() {
+    const g = new THREE.Group(), inner = new THREE.Group();
+    g.position.set(TREE_X, 0, TREE_Z);
+    g.add(inner);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b3f1f, roughness: 0.9 });
+    const greens = [0x1f6b3a, 0x237a41, 0x2a8a49, 0x31994f].map(function (c) { return new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true }); });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.9, flatShading: true });
+    tree.mats.push(trunkMat, snowMat); greens.forEach(function (m) { tree.mats.push(m); });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.4, 8), trunkMat);
+    trunk.position.y = 0.2;
+    inner.add(trunk);
+    // vier Etagen, jede ein Kegel mit Schneehaube an der Spitze
+    const tiers = [[0.78, 0.85, 0.3], [0.62, 0.75, 0.75], [0.46, 0.65, 1.15], [0.3, 0.55, 1.5]];
+    tiers.forEach(function (t, i) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(t[0], t[1], 10), greens[i]);
+        cone.position.y = t[2] + t[1] / 2;
+        cone.rotation.y = i * 0.3;
+        inner.add(cone);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(t[0] * 0.42, t[1] * 0.4, 10), snowMat);
+        cap.position.y = t[2] + t[1] * 0.82;
+        cap.rotation.y = i * 0.3;
+        inner.add(cap);
+    });
+    const top = 2.05;
+    // Hilfsfunktion: Punkt auf der Außenhaut des Baumes in Höhe h (0 = unten, 1 = Spitze)
+    function surface(h, a, out) {
+        const y = 0.3 + h * (top - 0.3);
+        const r = (0.78 * (1 - h) + 0.05) * (out || 1.02);
+        return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+    }
+    // Kugeln: werden nach und nach sichtbar
+    const rand = rng(424242);
+    const baubleCols = [0xd62828, 0xf2b705, 0x2563eb, 0xe5e7eb, 0xc026d3, 0xd62828, 0xf2b705];
+    for (let i = 0; i < 48; i++) {
+        const c = baubleCols[i % baubleCols.length];
+        const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.15, metalness: 0.5, roughness: 0.25 });
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.055 + rand() * 0.02, 10, 8), m);
+        b.position.copy(surface(0.05 + rand() * 0.8, rand() * Math.PI * 2, 0.92));
+        b.visible = false;
+        b.userData.phase = rand() * 6;
+        inner.add(b);
+        tree.baubles.push(b);
+    }
+    // Girlanden als Spirale um den Baum
+    function spiral(turns, phase, r, mat) {
+        const pts = [];
+        for (let i = 0; i <= 90; i++) { const h = 0.12 + i / 90 * 0.74; pts.push(surface(h, phase + h * turns * Math.PI * 2, 0.97)); }
+        const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, r, 6, false), mat);
+        m.visible = false;
+        inner.add(m);
+        return m;
+    }
+    tree.garlands.push(spiral(3.2, 0, 0.026, new THREE.MeshStandardMaterial({ color: 0xf6c544, emissive: 0x6b4a00, emissiveIntensity: 0.4, metalness: 0.8, roughness: 0.3 })));
+    tree.garlands.push(spiral(2.6, Math.PI, 0.022, new THREE.MeshStandardMaterial({ color: 0xc81e1e, emissive: 0x400000, emissiveIntensity: 0.4, metalness: 0.4, roughness: 0.4 })));
+    // Lichterkette: kleine leuchtende Punkte auf einer weiteren Spirale
+    const lightCols = [0xfff1b8, 0xffd27a, 0xffb4b4, 0xb4e0ff];
+    for (let i = 0; i < 70; i++) {
+        const h = 0.03 + i / 70 * 0.86;
+        const m = new THREE.MeshBasicMaterial({ color: lightCols[i % lightCols.length] });
+        const l = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), m);
+        l.position.copy(surface(h, 1.3 + h * 4.2 * Math.PI * 2, 1.0));
+        l.visible = false;
+        l.userData.base = new THREE.Color(lightCols[i % lightCols.length]);
+        inner.add(l);
+        tree.lights.push(l);
+    }
+    // kleiner Stern, später großer Stern auf der Spitze
+    tree.star = goldStar(0.13);
+    tree.star.position.y = top + 0.12;
+    tree.star.visible = false;
+    inner.add(tree.star);
+    tree.bigStar = goldStar(0.26);
+    tree.bigStar.material.emissiveIntensity = 1.3;
+    tree.bigStar.position.y = top + 0.22;
+    tree.bigStar.visible = false;
+    inner.add(tree.bigStar);
+    // warmes Licht im Baum
+    tree.glow = new THREE.PointLight(0xffc970, 0, 7, 1.8);
+    tree.glow.position.y = 1.1;
+    inner.add(tree.glow);
+    // Geschenke unter dem Baum (eigene Gruppe, wachsen nicht mit)
+    const giftNames = ['present-a-cube', 'present-b-round', 'present-a-rectangle', 'present-b-cube', 'present-a-round', 'present-b-rectangle', 'present-a-cube', 'present-b-round'];
+    giftNames.forEach(function (n, i) {
+        const a = i / giftNames.length * Math.PI * 2 + 0.4;
+        const o = prep(T[n].clone());
+        o.scale.setScalar(0.55 + (i % 3) * 0.08);
+        o.rotation.y = a * 2;
+        o.userData.a = a;
+        o.visible = false;
+        g.add(o);
+        tree.gifts.push(o);
+    });
+    prep(inner);
+    tree.group = g; tree.inner = inner;
+    scene.add(g);
+    tree.collider = addCircle(TREE_X, TREE_Z, 0.5);
+    // alle Materialien des Baumes (inkl. Schmuck) können durchscheinend werden
+    tree.mats = [];
+    inner.traverse(function (o) { if (o.isMesh && tree.mats.indexOf(o.material) < 0) tree.mats.push(o.material); });
+    tree.mats.forEach(function (m) { m.transparent = true; });
+    setTreeLevel(0, false);
+}
+function setTreeLevel(level, animate) {
+    if (!tree.group) return;
+    tree.level = level;
+    tree.target = treeScaleFor(level);
+    if (!animate) tree.scale = tree.target; else tree.bounce = 1;
+    const f = level / TREE_MAX;
+    const nB = level === 0 ? 0 : Math.round(6 + f * (tree.baubles.length - 6));
+    tree.baubles.forEach(function (b, i) { b.visible = i < nB; });
+    tree.garlands[0].visible = level >= 3;
+    tree.garlands[1].visible = level >= 8;
+    const nL = level < 5 ? 0 : Math.round(18 + (level - 5) / (TREE_MAX - 5) * (tree.lights.length - 18));
+    tree.lights.forEach(function (l, i) { l.visible = i < nL; });
+    tree.star.visible = level >= 12 && level < TREE_MAX;
+    tree.bigStar.visible = level >= TREE_MAX;
+    tree.glow.intensity = level < 1 ? 0 : 2 + f * 18 + (level >= TREE_MAX ? 14 : 0);
+    const nG = Math.floor(level / 2);
+    tree.gifts.forEach(function (o, i) { o.visible = i < nG; });
+}
+function updatePlazaTree(dt, t) {
+    if (!tree.group) return;
+    // federndes Wachsen
+    tree.scale += (tree.target - tree.scale) * Math.min(1, dt * 2.5);
+    tree.bounce = Math.max(0, tree.bounce - dt * 1.5);
+    const k = tree.scale * (1 + Math.sin(tree.bounce * 14) * 0.06 * tree.bounce);
+    tree.inner.scale.set(k, k * (1 + Math.sin(tree.bounce * 14 + 1) * 0.04 * tree.bounce), k);
+    // sanftes Wiegen
+    tree.inner.rotation.z = Math.sin(t * 0.7) * 0.012;
+    tree.inner.rotation.x = Math.sin(t * 0.53 + 1) * 0.01;
+    // Kugeln glimmen, Lichter laufen
+    tree.baubles.forEach(function (b) { if (b.visible) b.material.emissiveIntensity = 0.12 + 0.18 * (0.5 + 0.5 * Math.sin(t * 2 + b.userData.phase)); });
+    tree.lights.forEach(function (l, i) {
+        if (!l.visible) return;
+        const w = 0.45 + 0.55 * Math.max(0, Math.sin(t * 3 - i * 0.45));
+        l.material.color.copy(l.userData.base).multiplyScalar(w);
+    });
+    if (tree.glow.intensity > 0) tree.glow.intensity += ((tree.level < 1 ? 0 : 2 + tree.level / TREE_MAX * 18 + (tree.level >= TREE_MAX ? 14 : 0)) * (0.9 + 0.1 * Math.sin(t * 1.7)) - tree.glow.intensity) * Math.min(1, dt * 3);
+    // Geschenke im Kreis unter dem Baum, Abstand wächst mit dem Baum
+    tree.gifts.forEach(function (o) { const r = 0.62 * tree.scale + 0.15; o.position.set(Math.cos(o.userData.a) * r, 0, Math.sin(o.userData.a) * r); });
+    tree.collider.r = 0.62 * tree.scale;
+    // Steht der Elf hinter dem Baum (von der Kamera aus gesehen), wird der Baum durchscheinend
+    const p = player.root.position;
+    const dirX = CAM_OFF.x, dirZ = CAM_OFF.z, len = Math.hypot(dirX, dirZ);
+    const ux = dirX / len, uz = dirZ / len;
+    const tx = TREE_X - p.x, tz = TREE_Z - p.z;
+    const along = tx * ux + tz * uz, perp = Math.abs(tx * uz - tz * ux);
+    const rayH = 0.7 + along * (CAM_OFF.y / len);
+    const hidden = along > 0 && perp < 0.8 * tree.scale + 0.35 && rayH < 2.1 * tree.scale;
+    tree.fade += ((hidden ? 0.3 : 1) - tree.fade) * Math.min(1, dt * 6);
+    tree.mats.forEach(function (m) { m.opacity = tree.fade; m.depthWrite = tree.fade > 0.95; });
 }
 
 /* ------------------------------------------------------------------ Aufbau */
@@ -994,9 +1149,9 @@ function build() {
     paving(-1.6, -1.0, 12.4, 1.9, 0.007);                           // Dorfstraße vor den Theken
     paving(-6.55, 0.3, 1.7, 2.7, 0.005);                            // Abzweig zur Großen-Geschenke-Halle
     paving(SLED_X - 1.55, 0.4, 1.0, 3.0, 0.006);                    // Anschluss zur Ladestelle
-    const plaza = new THREE.Mesh(new THREE.CircleGeometry(2.6, 40), cobbleMat(5.2, 5.2));
+    const plaza = new THREE.Mesh(new THREE.CircleGeometry(2.9, 48), cobbleMat(5.8, 5.8));
     plaza.rotation.x = -Math.PI / 2;
-    plaza.position.set(-2.0, 0.003, 1.6);
+    plaza.position.set(TREE_X, 0.003, TREE_Z);
     plaza.receiveShadow = true;
     scene.add(plaza);
 
@@ -1057,13 +1212,14 @@ function build() {
     helperPad(1.6, -0.6, 1700);
     housePad(3, 2500);
     upgradePad(2, 3200);
-    helperPad(-2.0, 2.4, 4000);
+    helperPad(0.7, 1.5, 4000);
     makePad({ x: SLED_X - 1.65, z: -2.9, cost: 5500, icon: '🦌', msg: '🦌 Rentier-Turbo: doppelte Plätzchen!',
         onUnlock: function () { state.turbo = 2; } });
     upgradePad(3, 7000);
-    helperPad(-3.6, 0.6, 8500);
-    makePad({ x: -2.0, z: 1.2, cost: 12000, icon: '🌟', msg: '🌟 Der Weihnachtsstern leuchtet über dem Dorf!',
-        onUnlock: function () { bigStar(); } });
+    helperPad(-5.2, 1.7, 8500);
+    makePad({ x: TREE_X, z: TREE_Z + 2.35, cost: 12000, icon: '🌟', msg: '🌟 Der Weihnachtsstern leuchtet über dem Dorf!',
+        onUnlock: function () { } });
+    buildPlazaTree();
     activatePad(pads[0]);
     // gespeichertes Dorf wiederherstellen
     const sv = loadSave();
@@ -1111,8 +1267,10 @@ function loop() {
     updateGrows(dt);
     updateSled(dt, t);
     updateFestive(dt, t);
-    spinners.forEach(function (m, i) { m.rotation.y = t * 1.2 + i; });
-    if (finaleStar) finaleStar.position.y = 3.6 + Math.sin(t * 1.3) * 0.2;
+    // Sterne zeigen zur Kamera und wiegen sich nur leicht (von der Seite sähen sie wie Balken aus)
+    const camYaw = Math.atan2(CAM_OFF.x, CAM_OFF.z);
+    spinners.forEach(function (m, i) { m.rotation.y = camYaw - (m.parent ? m.parent.rotation.y : 0) + Math.sin(t * 1.1 + i) * 0.45; });
+    updatePlazaTree(dt, t);
     camPos.copy(player.root.position).add(CAM_OFF);
     camera.position.lerp(camPos, Math.min(1, dt * 4));
     camera.lookAt(camera.position.x - CAM_OFF.x, 0.3, camera.position.z - CAM_OFF.z);
@@ -1154,5 +1312,6 @@ document.getElementById('resetBtn').addEventListener('click', function () {
 window.__werkstatt = {
     state: state, get player() { return player; }, stations: stations, pads: pads, elves: elves, input: input,
     get sled() { return sled && { mode: sled.mode, load: sled.load.length, z: +sled.group.position.z.toFixed(1) }; },
-    houses: HOUSES, start: function () { document.getElementById('startBtn').click(); }
+    houses: HOUSES, start: function () { document.getElementById('startBtn').click(); },
+    treeLevel: function (l) { setTreeLevel(l, true); }
 };
