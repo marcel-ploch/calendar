@@ -233,7 +233,7 @@ function moveElf(e, dx, dz, dt) {
     let y = 0.36 + bob;
     e.carry.forEach(function (p, i) {
         p.position.set(e.root.position.x + fx * 0.28, y, e.root.position.z + fz * 0.28);
-        p.rotation.y = e.root.rotation.y + (i % 2 ? 0.2 : -0.15);
+        p.rotation.set(0, e.root.rotation.y + (i % 2 ? 0.2 : -0.15), 0);
         y += p.userData.h + 0.005;
     });
 }
@@ -379,20 +379,30 @@ function updateGrows(dt) {
         if (g.t >= 1) grows.splice(i, 1);
     }
 }
+// Haufen wie ein kleiner Vulkan: Teile fallen an zufällige Stellen, zur Mitte hin höher,
+// liegen schräg und verdecken sich gegenseitig. f = Füllstand 0…1
+function heapSpot(f, rx, rz, hmax) {
+    const a = Math.random() * Math.PI * 2;
+    const rn = Math.sqrt(Math.random()) * (1 - 0.45 * f);          // je voller, desto mehr zur Mitte
+    const h = hmax * (1 - rn) * (0.25 + 0.75 * f) + Math.random() * 0.03;
+    return { x: Math.cos(a) * rn * rx, z: Math.sin(a) * rn * rz, y: h,
+        tilt: [(Math.random() - 0.5) * 0.9 * (0.3 + rn), Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.9 * (0.3 + rn)] };
+}
 function stationSlot(st, i) {
-    const col = i % 3, layer = Math.floor(i / 6), row = Math.floor(i / 3) % 2;
-    const P = PRODUCTS[st.type];
-    const p = st.pos.clone().add(st.along.clone().multiplyScalar(-0.42 + col * 0.42));
+    const q = heapSpot(i / 12, 0.55, 0.22, 0.32);
     const fwd = localToWorld(st.house, 0, 1).sub(new THREE.Vector3(st.house.x, 0, st.house.z));
-    p.add(fwd.multiplyScalar(-0.13 + row * 0.26));
-    p.y = 0.46 + layer * (P.size * (P.flat ? 0.3 : 0.95) + 0.02);
+    const p = st.pos.clone().add(st.along.clone().multiplyScalar(q.x)).add(fwd.multiplyScalar(q.z));
+    p.y = 0.46 + q.y;
+    p.tilt = q.tilt;
     return p;
 }
 
 /* ------------------------------------------------------------------ Schlitten */
 function sledSlot(i) {
-    const col = i % 2, row = Math.floor(i / 2) % 4, layer = Math.floor(i / 8);
-    return new THREE.Vector3(-0.18 + col * 0.36, 0.56 + layer * 0.3, -0.42 + row * 0.33);
+    const q = heapSpot(i / SLED_CAP, 0.32, 0.46, 0.6);
+    const v = new THREE.Vector3(q.x, 0.56 + q.y, 0.11 + q.z);
+    v.tilt = q.tilt;
+    return v;
 }
 function sledDeparts() {
     sled.mode = 'leaving';
@@ -596,7 +606,7 @@ function deliver(e, dt) {
     e.dropT = 0;
     const item = e.carry.pop();
     const to = sledSlot(sled.load.length + flyers.length).add(sled.group.position);
-    flyers.push({ mesh: item, from: item.position.clone(), to: to, t: 0 });
+    flyers.push({ mesh: item, from: item.position.clone(), to: to, t: 0, tilt: to.tilt });
 }
 function updateFlyers(dt) {
     for (let i = flyers.length - 1; i >= 0; i--) {
@@ -608,6 +618,7 @@ function updateFlyers(dt) {
         if (k >= 1) {
             flyers.splice(i, 1);
             sled.group.attach(f.mesh);
+            if (f.tilt) f.mesh.rotation.set(f.tilt[0], f.tilt[1], f.tilt[2]);
             sled.load.push(f.mesh);
             state.coins += PRODUCTS[f.mesh.userData.type].value * state.turbo;
             state.delivered++;
@@ -885,33 +896,65 @@ function buildSled() {
         l.position.set(x, 0.5, -0.7);
         g.add(l);
     });
-    // zwei Rentiere mit rotem Geschirr, goldenen Glöckchen und Zügeln
+    // zwei Rentiere mit echtem Zuggeschirr: Brustblatt, Bauchgurt mit Sattel, Zaumzeug,
+    // Zugstränge zum Schlitten, Deichsel dazwischen und Zügel (Maße passend zum Kenney-Rentier,
+    // Kopf zeigt nach -z, Rumpf liegt bei z 0.05–0.45)
     const deer = [];
-    const strapMat = new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.6 });
-    const reinMat = new THREE.LineBasicMaterial({ color: 0x7a1010 });
+    const strapMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55 });
+    const leather = new THREE.MeshStandardMaterial({ color: 0x5b3418, roughness: 0.8 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8a5330, roughness: 0.7 });
+    function tube(points, r, mat, closed) {
+        const c = new THREE.CatmullRomCurve3(points.map(function (q) { return new THREE.Vector3(q[0], q[1], q[2]); }), !!closed);
+        return new THREE.Mesh(new THREE.TubeGeometry(c, closed ? 40 : 32, r, 6, !!closed), mat);
+    }
+    function ring(cx, cy, z, rx, ry, r, mat) {
+        const pts = [];
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, z]); }
+        return tube(pts, r, mat, true);
+    }
+    const SLED_FRONT_Z = -1.02;      // Anhängepunkt vorne am Schlitten (Schlitten-Koordinaten)
+    const DEER_Z = -2.0;
     [-0.36, 0.36].forEach(function (x) {
         const d = new THREE.Group();
         const r = prep(T.reindeer.clone());
         r.rotation.y = Math.PI;
         d.add(r);
-        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.07, 0.1), strapMat);
-        strap.position.set(0, 0.62, 0.0);
-        d.add(strap);
-        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 16), strapMat);
-        collar.position.set(0, 0.82, -0.2);
-        collar.rotation.x = Math.PI / 2.4;
-        d.add(collar);
-        [-0.33, 0.33, 0].forEach(function (bx, k) {
-            const bell = new THREE.Mesh(new THREE.SphereGeometry(k === 2 ? 0.05 : 0.04, 10, 8), gold);
-            bell.position.set(bx, k === 2 ? 0.72 : 0.58, k === 2 ? -0.3 : 0.0);
+        // Brustblatt um die Brust, an den Seiten nach hinten
+        d.add(tube([[0.24, 0.42, 0.3], [0.235, 0.43, 0.14], [0.17, 0.44, 0.05], [0, 0.45, 0.02], [-0.17, 0.44, 0.05], [-0.235, 0.43, 0.14], [-0.24, 0.42, 0.3]], 0.028, strapMat));
+        // Bauchgurt um den Rumpf mit kleinem Sattel und Glöckchen obendrauf
+        d.add(ring(0, 0.42, 0.3, 0.255, 0.215, 0.024, strapMat));
+        const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.045, 0.17), strapMat);
+        saddle.position.set(0, 0.635, 0.3);
+        d.add(saddle);
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), gold);
+        knob.position.set(0, 0.68, 0.3);
+        d.add(knob);
+        // Glöckchen am Brustblatt
+        [[0.245, 0.38, 0.16], [-0.245, 0.38, 0.16], [0, 0.39, 0.0]].forEach(function (b) {
+            const bell = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), gold);
+            bell.position.set(b[0], b[1], b[2]);
             d.add(bell);
         });
-        d.position.set(x, 0, -2.0);
+        // Zaumzeug um die Schnauze
+        d.add(ring(0, 0.69, -0.36, 0.115, 0.12, 0.014, strapMat));
+        // Zugstränge (Leder) von den Seiten nach hinten zum Schlitten
+        const back = SLED_FRONT_Z - DEER_Z;
+        [0.25, -0.25].forEach(function (sx) {
+            d.add(tube([[sx, 0.42, 0.3], [sx * 1.02, 0.41, 0.6], [sx * 0.85 - x * 0.25, 0.4, back]], 0.014, leather));
+        });
+        d.position.set(x, 0, DEER_Z);
         g.add(d);
         deer.push(d);
-        const rein = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x * 0.7, 0.62, -0.75), new THREE.Vector3(x, 0.66, -1.75)]), reinMat);
-        g.add(rein);
+        // Zügel vom Zaumzeug zurück zum Schlitten
+        g.add(tube([[x, 0.7, DEER_Z - 0.34], [x * 0.8, 0.88, DEER_Z + 0.4], [x * 0.5, 0.78, -0.72]], 0.006, leather));
     });
+    // Deichsel zwischen den Tieren mit goldener Spitze
+    g.add(tube([[0, 0.36, SLED_FRONT_Z + 0.05], [0, 0.42, DEER_Z + 0.4], [0, 0.46, DEER_Z - 0.25]], 0.032, wood));
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), gold);
+    tip.position.set(0, 0.46, DEER_Z - 0.27);
+    g.add(tip);
+    // Querholz (Ortscheit) vorne am Schlitten, an dem die Stränge hängen
+    g.add(tube([[-0.58, 0.4, SLED_FRONT_Z], [0.58, 0.4, SLED_FRONT_Z]], 0.03, wood));
     prep(g);
     return { group: g, deer: deer };
 }
@@ -996,7 +1039,9 @@ function loop() {
         if (st.timer >= st.rate && st.pile.length < 12) {
             st.timer = 0;
             const p = productMesh(st.type);
-            p.position.copy(stationSlot(st, st.pile.length));
+            const spot = stationSlot(st, st.pile.length);
+            p.position.copy(spot);
+            p.rotation.set(spot.tilt[0], spot.tilt[1], spot.tilt[2]);
             st.pile.push(p);
         }
     });
