@@ -14,7 +14,7 @@
     let LV, W, H, PAL;
     let levelIndex = 0, progress = loadProgress();
     const HEARTS = 5;
-    const MIN_LEN = 10, MAX_LEN = 24;
+    const MIN_LEN = 6, MAX_LEN = 16;
     const SLIDE_SPEED = 38; // Zellen pro Sekunde
     const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -29,6 +29,13 @@
 
     function hexToRgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
     function rgb(c, k) { k = k || 1; return 'rgb(' + Math.min(255, c[0] * k | 0) + ',' + Math.min(255, c[1] * k | 0) + ',' + Math.min(255, c[2] * k | 0) + ')'; }
+    const photos = {};
+    function photo(L) {
+        if (!photos[L.photo]) { const im = new Image(); im.src = L.photo; photos[L.photo] = im; }
+        return photos[L.photo];
+    }
+    LEVELS.forEach(photo);
+
     function loadProgress() {
         try { return Object.assign({ unlocked: 0, done: [] }, JSON.parse(localStorage.getItem(KEY) || '{}')); }
         catch (e) { return { unlocked: 0, done: [] }; }
@@ -188,7 +195,8 @@
         progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length - 1, levelIndex + 1));
         saveProgress();
         renderDots();
-        intro.textContent = 'Geschafft! Alle Fäden sind gezogen.';
+        intro.textContent = 'Geschafft! ' + LV.message.join(' ');
+        dirty = true;
         if (window.celebrateWin) window.celebrateWin();
         const lost = HEARTS - hearts;
         const how = lost ? 'Mit ' + lost + ' verlorenen ' + (lost === 1 ? 'Herz' : 'Herzen') + '.' : 'Ganz ohne Fehltipp!';
@@ -196,7 +204,7 @@
         setTimeout(function () {
             if (next >= 0) showResult('🎉', 'Bild ' + (levelIndex + 1) + ' aufgeribbelt!', how + ' Ein zweites Bild wartet schon.', '➜ Zu Bild ' + (next + 1), function () { startLevel(next); });
             else showResult('🏆', 'Alle Bilder geschafft!', how + ' Frohe Weihnachten!', '🏠 Zurück ins Elfenhaus', function () { location.href = './' + location.search; });
-        }, 2600);
+        }, 4000);
     }
     function lose() {
         state = 'lost';
@@ -261,14 +269,14 @@
         const P = function (p) { return [(p[0] + 0.5) * s, (p[1] + 0.5) * s]; };
         c.lineCap = 'round'; c.lineJoin = 'round';
         // dunkle Kontur
-        c.strokeStyle = glow ? 'rgba(253,224,71,.95)' : 'rgba(20,12,6,.22)';
-        c.lineWidth = s * (glow ? 1.0 : 0.92);
+        c.strokeStyle = glow ? 'rgba(253,224,71,.95)' : 'rgba(20,12,6,.55)';
+        c.lineWidth = s * (glow ? 1.0 : 0.88);
         c.beginPath();
         pts.forEach(function (p, i) { const q = P(p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); });
         if (pts.length === 1) { const q = P(pts[0]); c.lineTo(q[0] + 0.01, q[1]); }
         c.stroke();
         // farbige Wolle je Zelle
-        c.lineWidth = s * 0.78;
+        c.lineWidth = s * 0.7;
         for (let i = 0; i < pts.length; i++) {
             const a = P(pts[i]), b = P(pts[Math.min(pts.length - 1, i + 1)]);
             const prev = P(pts[Math.max(0, i - 1)]);
@@ -285,18 +293,20 @@
             c.beginPath();
             c.moveTo(a[0] - s * 0.16, a[1] - s * 0.16); c.lineTo(a[0] + s * 0.06, a[1] - s * 0.22);
             c.stroke();
-            c.lineWidth = s * 0.78;
+            c.lineWidth = s * 0.7;
         }
         // Spitze
         const h = P(pts[0]);
         const dx = t.dir[0], dy = t.dir[1];
-        const tipX = h[0] + dx * s * 0.5, tipY = h[1] + dy * s * 0.5;
-        c.fillStyle = 'rgba(255,248,231,.92)';
-        c.strokeStyle = 'rgba(20,12,6,.6)'; c.lineWidth = s * 0.08;
+        // große weiße Pfeilspitze mit dunklem Rand: zeigt klar, wohin der Faden gleitet
+        const tipX = h[0] + dx * s * 0.78, tipY = h[1] + dy * s * 0.78;
+        const bxp = h[0] - dx * s * 0.18, byp = h[1] - dy * s * 0.18;
+        c.fillStyle = '#fffaf0';
+        c.strokeStyle = 'rgba(20,12,6,.85)'; c.lineWidth = Math.max(1, s * 0.11); c.lineJoin = 'round';
         c.beginPath();
         c.moveTo(tipX, tipY);
-        c.lineTo(h[0] - dy * s * 0.3 - dx * s * 0.08, h[1] + dx * s * 0.3 - dy * s * 0.08);
-        c.lineTo(h[0] + dy * s * 0.3 - dx * s * 0.08, h[1] - dx * s * 0.3 - dy * s * 0.08);
+        c.lineTo(bxp - dy * s * 0.46, byp + dx * s * 0.46);
+        c.lineTo(bxp + dy * s * 0.46, byp - dx * s * 0.46);
         c.closePath(); c.fill(); c.stroke();
     }
 
@@ -305,15 +315,17 @@
         const g = c.createRadialGradient(W * s / 2, H * s / 2, 0, W * s / 2, H * s / 2, Math.max(W, H) * s * 0.7);
         g.addColorStop(0, '#2c5240'); g.addColorStop(1, '#0d241b');
         c.fillStyle = g; c.fillRect(0, 0, W * s, H * s);
-        c.fillStyle = '#fde68a'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        const fs = Math.min(W * s / 6.5, H * s / 4.2);
-        LV.message.forEach(function (m, i) {
-            const want = i === 1 ? fs : fs * 0.75;
-            c.font = '800 ' + want + 'px Georgia, serif';
-            const k = Math.min(1, W * s * 0.88 / c.measureText(m).width);
-            c.font = '800 ' + want * k + 'px Georgia, serif';
-            c.fillText(m, W * s / 2, H * s / 2 + (i - 1) * fs * 1.15);
-        });
+        // Originalbild unter den Fäden: kommt beim Abräumen zum Vorschein, am Ende ganz
+        const ph = photo(LV);
+        if (ph.complete && ph.naturalWidth) {
+            c.globalAlpha = state === 'won' ? 1 : 0.9;
+            c.drawImage(ph, 0, 0, W * s, H * s);
+            c.globalAlpha = 1;
+        } else ph.onload = function () { dirty = true; };
+        if (state === 'won') {
+            c.strokeStyle = '#fbbf24'; c.lineWidth = Math.max(2, s * 0.25);
+            c.strokeRect(0, 0, W * s, H * s);
+        }
     }
 
     function redrawCache() {
@@ -324,7 +336,7 @@
         for (let i = 0; i < W * H; i++) {
             const o = occ[i];
             if (o < 0 || busy.has(threads[o]) || threads[o].hintT > 0) continue;
-            cctx.fillStyle = rgb(PAL[parseInt(LV.data[i], 36)], 0.72);
+            cctx.fillStyle = rgb(PAL[parseInt(LV.data[i], 36)], 0.5);
             cctx.fillRect((i % W) * cs - 0.3, (i / W | 0) * cs - 0.3, cs + 0.6, cs + 0.6);
         }
         threads.forEach(function (t) { if (!t.removed && !busy.has(t) && !(t.hintT > 0)) drawThread(cctx, t, 0, false); });

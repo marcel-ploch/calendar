@@ -1,22 +1,27 @@
 /* =========================================================
    Türchen 14 – Sand-Laster
-   Das Bild ist Sand. Laster drehen auf einer Ringstraße Runden
-   um das Bild und saugen Sand ihrer Farbe an, wo er an die Straße
-   grenzt: unten, an den Seiten und oben an der Sandoberfläche.
-   Auf den Ring passen nur 5 Laster. Zwei Bilder nacheinander.
+   Das Bild ist Sand. Unter dem Bild liegt eine ovale Straße:
+   Auf der oberen Fahrbahn saugen die Laster Sand ihrer Farbe aus
+   der untersten Reihe, darüber rieselt alles nach. Höchstens 3
+   Laster sind gleichzeitig unterwegs. Unter dem Sand kommt nach
+   und nach das Originalbild zum Vorschein. Zwei Bilder nacheinander.
    Die Laster sind die Sprites aus Türchen 11, eingefärbt.
    ========================================================= */
 (function () {
     'use strict';
     const LEVELS = window.SANDBILD.sand;
     const KEY = 'tuerchen14_stand';
-    const RING = 5;            // Laster gleichzeitig auf dem Ring
-    const LANES = 3;           // Warteschlangen
-    const QUEUE_ROWS = 3;      // sichtbare Laster je Warteschlange
-    const LAP_SEC = 5.2;       // Sekunden pro Runde
-    const QSCALE = 1.5;        // Laster in der Warteschlange größer zeichnen
+    const RING = 3;            // Laster gleichzeitig auf der Straße
+    const LOT_W = 7, LOT_H = 4; // Parkplatz in Stellplatz-Feldern (ein Laster belegt 2 Felder)
+    const LOT_FILL = 12;       // so viele Laster stehen gleichzeitig auf dem Parkplatz
+    const DIRS = { up: [0, -1, 0], right: [1, 0, Math.PI / 2], down: [0, 1, Math.PI], left: [-1, 0, -Math.PI / 2] };
+    const DRIVE_IN = 0.75;     // Sekunden für die Fahrt von der Warteschlange zum Start
     const PARAMS = new URLSearchParams(location.search);
     const DEBUG = PARAMS.get('debug') === 'true';
+    const tune = function (k, v) { const x = parseFloat(PARAMS.get(k)); return DEBUG && x > 0 ? x : v; };
+    const LAP_SEC = tune('lap', 2.4);      // Sekunden pro Runde
+    const FALL = tune('fall', 3);          // Sand rieselt so viele Zellen pro Takt nach
+    const INTAKE_F = tune('intake', 0.9);  // Saugbreite relativ zur Laster-Länge
 
     // Sprite aus Türchen 11 (Draufsicht, Schnauze oben): 85 × 195 px, Ladefläche x 14–71, y 86–187
     const SPRITE_SRC = 'assets/sprites/truck-rot-2.webp';
@@ -30,11 +35,12 @@
     const pctx = pic.getContext('2d');
 
     // Level-abhängige Größen (in Zellen)
-    let LV, W, H, PAL, NCOL, CAP, TL, TWID, RW, R, M, LB, LS, LOOP, SPEED, GAP, INTAKE, CW, QUEUE_Y, QUEUE_ROW_H, TOTAL_H, img;
+    let LV, W, H, PAL, NCOL, CAP, TL, TWID, RW, RR, MS, MT, LANE_TOP, LANE_BOT, LOOP, SPEED, GAP, INTAKE, CW, LC, LOT_X, LOT_Y, TOTAL_H, img;
     let levelIndex = 0, progress = loadProgress();
-    let grid, total, left, trucks, lanes, ring, particles, state, cs, dpr, lastT, acc = 0, flash, playTime, planStats;
+    let grid, total, left, trucks, queue, lot, ring, particles, state, cs, dpr, lastT, acc = 0, flash, playTime, planStats, reveal = 0;
     let expTick = 0, expNow = null, jams = 0;
     let baseSprite = null, sprites = [];
+    const photos = {};
 
     function hexToRgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
     function rgb(c, k) { k = k || 1; return 'rgb(' + Math.min(255, c[0] * k | 0) + ',' + Math.min(255, c[1] * k | 0) + ',' + Math.min(255, c[2] * k | 0) + ')'; }
@@ -45,10 +51,22 @@
     }
     function saveProgress() { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) { /* optional */ } }
 
+    function photo(L) {
+        if (!photos[L.photo]) { const im = new Image(); im.src = L.photo; photos[L.photo] = im; }
+        return photos[L.photo];
+    }
+    LEVELS.forEach(photo);
+
     /* ---------- Laster-Sprites einfärben ---------- */
+    // Farbe für den Lack etwas kräftiger, damit sich die Laster deutlich unterscheiden
+    function vivid(c) {
+        const m = (c[0] + c[1] + c[2]) / 3;
+        return c.map(function (v) { return Math.max(0, Math.min(255, m + (v - m) * 1.45)); });
+    }
     function buildSprites() {
-        if (!baseSprite) return;
-        sprites = PAL.map(function (col) {
+        if (!baseSprite || !PAL) return;
+        sprites = PAL.map(function (col0) {
+            const col = vivid(col0);
             const c = document.createElement('canvas');
             c.width = SP.w; c.height = SP.h;
             const x = c.getContext('2d');
@@ -90,65 +108,59 @@
         PAL = LV.palette.map(hexToRgb);
         NCOL = PAL.length;
         CAP = Math.max(30, Math.round(W * H / 80 / 5) * 5);
-        CW = W + 14;
-        TL = Math.max(7, CW * 0.1);               // Laster-Länge
+        TL = Math.max(7, (W + 14) * 0.1);         // Laster-Länge
         TWID = TL * SP.w / SP.h;                  // Laster-Breite
-        RW = TWID + 2;                            // Fahrbahnbreite
-        R = RW / 2 + 0.6;                         // Fahrbahnmitte vom Bildrand
-        M = R + RW / 2 + 0.8;                     // Rand um das Bild
-        CW = W + 2 * M;
-        LB = W + 2 * R; LS = H + 2 * R;
-        LOOP = 2 * (LB + LS);
+        RW = TWID + 1.6;                          // Fahrbahnbreite
+        RR = TWID * 0.75 + 1.4;                   // Kurvenradius (halber Abstand der Fahrbahnen)
+        MS = RR + RW / 2 + 0.6;                   // Rand links/rechts für die Kurven
+        MT = 0.8;                                 // Rand oben
+        LANE_TOP = H + RW / 2 + 0.3;              // obere Fahrbahn direkt unter dem Bild (saugt)
+        LANE_BOT = LANE_TOP + 2 * RR;             // untere Fahrbahn (zurück)
+        CW = W + 2 * MS;
+        LOOP = 2 * W + 2 * Math.PI * RR;
         SPEED = LOOP / LAP_SEC;
-        GAP = TL + 1.6;
-        INTAKE = Math.round(TL * 0.4);
-        QUEUE_ROW_H = TL * QSCALE + 1.2;
-        QUEUE_Y = M + H + M + 3.5;
-        TOTAL_H = QUEUE_Y + QUEUE_ROWS * QUEUE_ROW_H;
+        GAP = TL + 1.4;
+        INTAKE = Math.round(TL * INTAKE_F);
+        LC = (CW - 2) / LOT_W;                    // Stellplatz-Feld
+        LOT_X = (CW - LOT_W * LC) / 2;
+        LOT_Y = MT + LANE_BOT + RW / 2 + 3.2;
+        TOTAL_H = LOT_Y + LOT_H * LC + 0.8;
         pic.width = W; pic.height = H;
         img = pctx.createImageData(W, H);
         buildSprites();
         resize();
     }
 
-    /* ---------- Ring-Geometrie (Bildkoordinaten) ---------- */
-    // unten nach rechts → rechts hoch → oben nach links → links runter
+    /* ---------- Straße (Bildkoordinaten) ---------- */
+    // oben nach rechts (saugt) → Kurve rechts → unten nach links → Kurve links
     function ringXY(u) {
-        if (u < LB) return { x: -R + u, y: H + R, side: 'b' };
-        u -= LB;
-        if (u < LS) return { x: W + R, y: H + R - u, side: 'r' };
-        u -= LS;
-        if (u < LB) return { x: W + R - u, y: -R, side: 't' };
-        u -= LB;
-        return { x: -R, y: -R + u, side: 'l' };
+        if (u < W) return { x: u, y: LANE_TOP, a: Math.PI / 2, suck: true };
+        u -= W;
+        const half = Math.PI * RR;
+        if (u < half) { const th = u / RR; return { x: W + RR * Math.sin(th), y: LANE_TOP + RR - RR * Math.cos(th), a: Math.PI / 2 + th }; }
+        u -= half;
+        if (u < W) return { x: W - u, y: LANE_BOT, a: -Math.PI / 2 };
+        u -= W;
+        const th = u / RR;
+        return { x: -RR * Math.sin(th), y: LANE_BOT - RR + RR * Math.cos(th), a: -Math.PI / 2 + th };
     }
 
-    /** Lässt einen Laster an Position p Sand seiner Farbe aus g ansaugen. */
+    /** Lässt einen Laster an Position p Sand seiner Farbe aus der untersten Reihe ansaugen. */
     function absorb(g, t, p, onTake) {
-        const cx = Math.round(p.x - 0.5), cy = Math.round(p.y - 0.5);
+        if (!p.suck) return;
+        const cx = Math.round(p.x - 0.5);
         for (let k = -INTAKE; k <= INTAKE && t.load < t.cap; k++) {
-            let i = -1;
-            if (p.side === 'b') { const x = cx + k; if (x >= 0 && x < W) i = (H - 1) * W + x; }
-            else if (p.side === 't') { const x = cx + k; if (x >= 0 && x < W) for (let y = 0; y < H; y++) if (g[y * W + x] >= 0) { i = y * W + x; break; } }
-            else if (p.side === 'r') { const y = cy + k; if (y >= 0 && y < H) for (let x = W - 1; x >= 0; x--) if (g[y * W + x] >= 0) { i = y * W + x; break; } }
-            else { const y = cy + k; if (y >= 0 && y < H) for (let x = 0; x < W; x++) if (g[y * W + x] >= 0) { i = y * W + x; break; } }
-            if (i < 0) continue;
-            const v = g[i];
+            const x = cx + k;
+            if (x < 0 || x >= W) continue;
+            const i = (H - 1) * W + x, v = g[i];
             if (v >= 0 && (v >> 2) === t.color) { g[i] = -1; t.load++; if (onTake) onTake(i, v); }
         }
     }
 
+    /** Wie viele Körner je Farbe liegen gerade in der untersten Reihe? */
     function exposure(g) {
         const exp = new Array(NCOL).fill(0);
-        const add = function (i) { if (i >= 0 && g[i] >= 0) exp[g[i] >> 2]++; };
-        for (let x = 0; x < W; x++) {
-            add((H - 1) * W + x);
-            for (let y = 0; y < H; y++) if (g[y * W + x] >= 0) { add(y * W + x); break; }
-        }
-        for (let y = 0; y < H; y++) {
-            for (let x = 0; x < W; x++) if (g[y * W + x] >= 0) { add(y * W + x); break; }
-            for (let x = W - 1; x >= 0; x--) if (g[y * W + x] >= 0) { add(y * W + x); break; }
-        }
+        for (let x = 0; x < W; x++) { const v = g[(H - 1) * W + x]; if (v >= 0) exp[v >> 2]++; }
         return exp;
     }
 
@@ -196,14 +208,16 @@
         total = left = W * H;
         // Reihenfolge der Laster aus einem unsichtbaren Probelauf: so gibt es immer einen Weg ohne Stau
         const list = planTrucks(grid, counts);
-        lanes = [[], [], []];
-        list.forEach(function (t, k) { t.state = 'queue'; t.load = 0; t.u = -1; t.idle = 0; lanes[k % LANES].push(t); });
+        list.forEach(function (t) { t.state = 'queue'; t.load = 0; t.u = -1; t.idle = 0; });
         trucks = list;
+        queue = list.slice();
+        lot = [];
         ring = [];
+        fillLot();
         particles = [];
         state = 'play';
-        flash = 0; jams = 0; playTime = 0; expNow = null;
-        intro.textContent = 'Bild ' + (i + 1) + ' von ' + LEVELS.length + ': ' + LV.name + '. Tippe einen Laster an – er fährt ums Bild und saugt Sand in seiner Farbe an.';
+        flash = 0; jams = 0; playTime = 0; expNow = null; reveal = 0;
+        intro.textContent = 'Bild ' + (i + 1) + ' von ' + LEVELS.length + ': ' + LV.name + '. Tippe einen Laster an – er saugt unten am Bild Sand in seiner Farbe ab.';
         renderDots();
         updateStats();
     }
@@ -215,13 +229,13 @@
         const seq = [], sim = [], deferred = [];
         const lap = LAP_SEC * 60 * 1.05;
         let pending = W * H, step = 0;
-        for (; step < 40000 && pending > 0; step++) {
+        for (; step < 50000 && pending > 0; step++) {
             if (sim.length < RING && step % 6 === 0) {
                 const exp = exposure(g);
-                const score = function (c) { return exp[c] - sim.filter(function (t) { return t.color === c; }).length * 15 + Math.random() * 4; };
+                const score = function (c) { return exp[c] - sim.filter(function (t) { return t.color === c; }).length * 8 + Math.random() * 2; };
                 let best = null, bs = -1e9;
                 // zurückgestellte Laster zuerst prüfen, dann neue Laster je Farbe
-                deferred.forEach(function (t) { const sc = score(t.color) + 2; if (sc > bs) { bs = sc; best = t; } });
+                deferred.forEach(function (t) { const sc = score(t.color) + 1; if (sc > bs) { bs = sc; best = t; } });
                 for (let c = 0; c < NCOL; c++) {
                     if (rem[c] <= 0) continue;
                     const sc = score(c);
@@ -242,7 +256,7 @@
                     seq.push(t); sim.push(t);
                 }
             }
-            stepSand(g);
+            for (let f = 0; f < FALL; f++) stepSand(g);
             for (const t of sim) {
                 if (t.u < 0) { if (!entryFree(sim)) continue; t.u = 0; }
                 t.u = (t.u + SPEED / 60) % LOOP;
@@ -255,39 +269,130 @@
             }
         }
         // falls der Probelauf nicht fertig wurde: restliche Mengen hinten anhängen
+        deferred.forEach(function (t) { const j = seq.indexOf(t); if (j >= 0) seq.splice(j, 1); seq.push(t); });
         rem.forEach(function (n, c) { while (n > 0) { const cap = Math.min(CAP, n); seq.push({ color: c, cap: cap }); n -= cap; } });
         planStats = { trucks: seq.length, unfinished: pending, seconds: Math.round(step / 60) };
         return seq;
     }
 
     /* ---------- Laster ---------- */
+    function onRoad() { return ring.filter(function (t) { return t.state !== 'leave'; }).length; }
+
+    /* ---------- Parkplatz (wie im Päckchen-Spiel) ---------- */
+    // Jeder Laster steht in eine Richtung und parkt nur aus, wenn der Weg bis zum Rand frei ist.
+    // Neue Laster werden nie auf den Ausfahrweg eines schon stehenden Lasters gestellt – so lässt
+    // sich der Parkplatz immer in der geplanten Reihenfolge räumen.
+    function cellsOf(t) { const d = DIRS[t.dir]; return [[t.hx, t.hy], [t.hx - d[0], t.hy - d[1]]]; }
+    function pathOf(t) {
+        const d = DIRS[t.dir], out = [];
+        let x = t.hx + d[0], y = t.hy + d[1];
+        while (x >= 0 && y >= 0 && x < LOT_W && y < LOT_H) { out.push([x, y]); x += d[0]; y += d[1]; }
+        return out;
+    }
+    function lotAt(x, y) {
+        for (const t of lot) for (const c of cellsOf(t)) if (c[0] === x && c[1] === y) return t;
+        return null;
+    }
+    function blockerOf(t) {
+        const path = pathOf(t);
+        for (let k = 0; k < path.length; k++) { const o = lotAt(path[k][0], path[k][1]); if (o && o !== t) return { t: o, steps: k }; }
+        return null;
+    }
+    function placeTruck(t) {
+        const taken = new Set(), onPath = new Set();
+        lot.forEach(function (o) {
+            cellsOf(o).forEach(function (c) { taken.add(c[0] + ',' + c[1]); });
+            pathOf(o).forEach(function (c) { onPath.add(c[0] + ',' + c[1]); });
+        });
+        const cands = [];
+        for (let y = 0; y < LOT_H; y++) for (let x = 0; x < LOT_W; x++) {
+            Object.keys(DIRS).forEach(function (dir) {
+                const d = DIRS[dir], tx = x - d[0], ty = y - d[1];
+                if (tx < 0 || ty < 0 || tx >= LOT_W || ty >= LOT_H) return;
+                const a = x + ',' + y, b = tx + ',' + ty;
+                if (taken.has(a) || taken.has(b) || onPath.has(a) || onPath.has(b)) return;
+                // etwas Knobelei: Plätze bevorzugen, deren Ausfahrt von anderen Lastern verstellt ist
+                const probe = { hx: x, hy: y, dir: dir };
+                const blocked = pathOf(probe).filter(function (c) { return taken.has(c[0] + ',' + c[1]); }).length;
+                cands.push({ x: x, y: y, dir: dir, sc: (blocked ? 0.8 : 0) + Math.random() * 1.6 });
+            });
+        }
+        if (!cands.length) return false;
+        cands.sort(function (p, q) { return q.sc - p.sc; });
+        const c = cands[Math.random() * Math.min(4, cands.length) | 0];
+        t.hx = c.x; t.hy = c.y; t.dir = c.dir; t.state = 'lot'; t.pop = 0; t.bump = null;
+        lot.push(t);
+        return true;
+    }
+    // Nachschub: der Laster, dessen Farbe unten gerade am meisten gebraucht wird (sonst der nächste in der Reihe)
+    function nextFromQueue() {
+        if (!grid) return 0;
+        const exp = exposure(grid);
+        const busy = new Array(NCOL).fill(0);
+        lot.concat(ring).forEach(function (t) { busy[t.color]++; });
+        let best = 0, bs = -1e9;
+        for (let k = 0; k < Math.min(queue.length, 40); k++) {
+            const c = queue[k].color;
+            const sc = exp[c] - busy[c] * 10 - k * 0.3;
+            if (sc > bs) { bs = sc; best = k; }
+        }
+        return best;
+    }
+    function fillLot() {
+        while (lot.length < LOT_FILL && queue.length) {
+            const k = nextFromQueue();
+            if (!placeTruck(queue[k])) break;
+            queue.splice(k, 1);
+        }
+    }
+
     function launch(t) {
-        if (ring.length >= RING) { ringFull(); return; }
-        for (const l of lanes) { const j = l.indexOf(t); if (j >= 0) l.splice(j, 1); }
-        t.state = 'enter'; t.u = -1; t.idle = 0;
+        if (t.state !== 'lot' || t.bump) return;
+        const b = blockerOf(t);
+        if (b) {
+            // verstellt: kurz anfahren und zurückprallen
+            t.bump = { time: 0, max: (b.steps + 0.25) * LC };
+            intro.textContent = 'Dieser Laster ist zugeparkt – erst muss der Laster davor weg.';
+            playBeep(140, 0.1);
+            if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) { /* optional */ } }
+            return;
+        }
+        if (onRoad() >= RING) { t.bump = { time: 0, max: 0.2 * LC }; ringFull(); return; }
+        lot.splice(lot.indexOf(t), 1);
+        t.state = 'exit'; t.anim = 0; t.dist = (pathOf(t).length + 1.2) * LC; t.u = -1; t.idle = 0;
         ring.push(t);
         playBeep(320 + t.color * 40, 0.06);
+        fillLot();
         updateStats();
     }
     function ringFull() {
         flash = 0.6;
-        intro.textContent = 'Der Ring ist voll – warte, bis ein Laster voll ist und wegfährt.';
+        intro.textContent = 'Es dürfen nur 3 Laster gleichzeitig fahren – warte, bis einer voll ist.';
         playBeep(150, 0.12);
     }
     function sendBack(t) {
         ring.splice(ring.indexOf(t), 1);
-        let best = lanes[0];
-        lanes.forEach(function (l) { if (l.length < best.length) best = l; });
         t.state = 'queue'; t.u = -1; t.idle = 0;
-        best.push(t);
+        queue.splice(Math.min(2, queue.length), 0, t);
+        fillLot();
         jams++;
         flash = 0.7;
-        intro.textContent = 'Stau! Ein Laster hat nichts gefunden und stellt sich hinten wieder an.';
+        intro.textContent = 'Stau! Ein Laster hat nichts gefunden und fährt zurück auf den Parkplatz.';
         playBeep(150, 0.14);
     }
 
     function stepTrucks(dt) {
+        for (const t of lot) {
+            if (t.pop < 1) t.pop = Math.min(1, t.pop + dt * 3);
+            if (t.bump) { t.bump.time += dt; if (t.bump.time > 0.34) t.bump = null; }
+        }
         for (const t of ring) {
+            if (t.state === 'exit') {
+                t.anim += dt / 0.4;
+                if (t.anim >= 1) { t.from = truckPos(t); t.state = 'drive'; t.anim = 0; }
+                continue;
+            }
+            if (t.state === 'drive') { t.anim += dt / DRIVE_IN; if (t.anim >= 1) t.state = 'enter'; continue; }
             if (t.state === 'enter') { if (!entryFree(ring)) continue; t.state = 'ring'; t.u = 0; }
             if (t.state !== 'ring') continue;
             t.u = (t.u + SPEED * dt) % LOOP;
@@ -295,16 +400,20 @@
                 left--; t.idle = 0;
                 if (particles.length < 400) particles.push({ x: i % W + 0.5, y: (i / W | 0) + 0.5, t: 0, truck: t, c: v >> 2 });
             });
-            if (t.load >= t.cap) { t.state = 'leave'; t.fade = 0; t.lp = ringXY(t.u); playBeep(660, 0.09); }
+            if (t.load >= t.cap) {
+                const p = ringXY(t.u);
+                t.state = 'leave'; t.fade = 0; t.lp = { x: p.x, y: p.y, a: p.a };
+                playBeep(660, 0.09);
+            }
         }
-        for (const t of ring) if (t.state === 'leave') { t.fade += dt * 2.2; if (t.fade >= 1) t.state = 'gone'; }
+        for (const t of ring) if (t.state === 'leave') { t.fade += dt * 1.6; if (t.fade >= 1) t.state = 'gone'; }
         ring = ring.filter(function (t) { return t.state !== 'gone'; });
         // Stau: Findet ein Laster eine ganze Runde lang nichts, reiht er sich hinten wieder ein
         const rolling = ring.filter(function (t) { return t.state === 'ring'; });
         rolling.forEach(function (t) { t.idle = (t.idle || 0) + dt; });
-        // Farbe gar nicht mehr erreichbar → schon nach kurzer Zeit zurück
+        // Farbe gerade gar nicht unten → schon nach kurzer Zeit zurück
         if (++expTick % 30 === 0) expNow = exposure(grid);
-        const lazy = rolling.filter(function (t) { return t.idle > LAP_SEC * 1.05 || (t.idle > 1.5 && expNow && !expNow[t.color]); })
+        const lazy = rolling.filter(function (t) { return t.idle > Math.max(4, LAP_SEC * 1.6) || (t.idle > 3 && expNow && !expNow[t.color]); })
             .sort(function (a, b) { return b.idle - a.idle; })[0];
         if (lazy) sendBack(lazy);
         updateStats();
@@ -312,7 +421,7 @@
     }
 
     function updateStats() {
-        stats.textContent = '🏖️ ' + Math.ceil(left / total * 100) + ' % · 🔄 ' + ring.length + '/' + RING;
+        stats.textContent = '🏖️ ' + Math.ceil(left / total * 100) + ' % · 🚚 ' + onRoad() + '/' + RING;
     }
 
     /* ---------- Bilder-Auswahl ---------- */
@@ -340,14 +449,15 @@
         progress.unlocked = Math.max(progress.unlocked, Math.min(LEVELS.length - 1, levelIndex + 1));
         saveProgress();
         renderDots();
-        intro.textContent = 'Geschafft! Das ganze Bild ist abgefahren.';
+        intro.textContent = 'Geschafft! ' + LV.message.join(' ');
         if (window.celebrateWin) window.celebrateWin();
         const how = 'Kein Körnchen Sand mehr übrig – in ' + fmtTime(playTime) + (jams ? ' mit ' + jams + '× Stau.' : ' ganz ohne Stau!');
         const next = levelIndex + 1 < LEVELS.length ? levelIndex + 1 : -1;
+        // erst das ganze Bild in Ruhe zeigen, dann der Dialog
         setTimeout(function () {
             if (next >= 0) showResult('🎉', 'Bild ' + (levelIndex + 1) + ' abgefahren!', how + ' Ein zweites Bild wartet schon.', '➜ Zu Bild ' + (next + 1), function () { startLevel(next); });
             else showResult('🏆', 'Alle Bilder geschafft!', how + ' Frohe Weihnachten!', '🏠 Zurück ins Elfenhaus', function () { location.href = './' + location.search; });
-        }, 2600);
+        }, 4200);
     }
     function showResult(e, t, txt, mainLabel, mainFn) {
         document.getElementById('resultEmoji').textContent = e;
@@ -364,14 +474,14 @@
     function hint() {
         if (state !== 'play') return;
         const exp = exposure(grid);
-        const fronts = lanes.map(function (l) { return l[0]; }).filter(Boolean);
+        const fronts = lot.filter(function (t) { return !blockerOf(t); });
         let best = null, bs = 0;
         fronts.forEach(function (t) {
-            const sc = exp[t.color] - ring.filter(function (r) { return r.color === t.color; }).length * 15;
+            const sc = exp[t.color] - ring.filter(function (r) { return r.color === t.color; }).length * 8;
             if (sc > bs) { bs = sc; best = t; }
         });
-        if (best) { best.hintT = 1.5; intro.textContent = 'Dieser Laster findet gerade viel Sand in seiner Farbe.'; }
-        else intro.textContent = 'Gerade passt keiner gut – warte, bis die Laster auf dem Ring Platz schaffen.';
+        if (best) { best.hintT = 1.5; intro.textContent = 'Dieser Laster findet unten gerade viel Sand in seiner Farbe.'; }
+        else intro.textContent = 'Kein freier Laster passt gerade – park einen aus, um an die anderen zu kommen.';
     }
 
     /* ---------- Zeichnen ---------- */
@@ -387,16 +497,39 @@
         canvas.height = Math.floor(TOTAL_H * cs * dpr);
     }
 
-    const ANGLE = { b: Math.PI / 2, r: 0, t: -Math.PI / 2, l: Math.PI };
+    const ease = function (k) { return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; };
 
     // Position in Canvas-Zellen
     function truckPos(t) {
-        if (t.state === 'ring') { const p = ringXY(t.u); return { x: p.x + M, y: p.y + M, a: ANGLE[p.side] }; }
-        if (t.state === 'leave') return { x: t.lp.x + M, y: t.lp.y + M, a: ANGLE[t.lp.side], fade: t.fade };
-        if (t.state === 'enter') return null;
-        for (let l = 0; l < LANES; l++) {
-            const j = lanes[l].indexOf(t);
-            if (j >= 0) return { x: (l + 0.5) * CW / LANES, y: QUEUE_Y + (j + 0.5) * QUEUE_ROW_H, a: 0, depth: j, scale: QSCALE };
+        if (t.state === 'ring') { const p = ringXY(t.u); return { x: p.x + MS, y: p.y + MT, a: p.a }; }
+        if (t.state === 'leave') {
+            // fährt in Fahrtrichtung weiter und verblasst
+            const d = t.fade * TL * 1.6;
+            return { x: t.lp.x + MS + Math.sin(t.lp.a) * d, y: t.lp.y + MT - Math.cos(t.lp.a) * d, a: t.lp.a, fade: t.fade };
+        }
+        if (t.state === 'drive' || t.state === 'enter') {
+            // vom Parkplatz zur Einfahrt links oben an der Straße
+            const k = ease(Math.min(1, t.anim == null ? 1 : t.anim));
+            const tx = MS - TL * 0.2, ty = MT + LANE_TOP;
+            const f = t.from || { x: tx, y: ty + 10, a: 0, scale: 1 };
+            const sc = (f.scale || 1) + (1 - (f.scale || 1)) * k;
+            // leichter Bogen nach links, damit es nach Fahren aussieht
+            const bx = f.x + (tx - f.x) * k - Math.sin(k * Math.PI) * TL * 0.8;
+            const by = f.y + (ty - f.y) * k;
+            let da = Math.PI / 2 - f.a;
+            while (da > Math.PI) da -= 2 * Math.PI;
+            while (da < -Math.PI) da += 2 * Math.PI;
+            return { x: bx, y: by, a: f.a + da * k, scale: sc };
+        }
+        if (t.state === 'lot' || t.state === 'exit') {
+            const d = DIRS[t.dir];
+            let off = 0;
+            if (t.state === 'exit') off = ease(Math.min(1, t.anim)) * t.dist;
+            else if (t.bump) { const h = 0.17, b = t.bump; off = b.time < h ? b.max * b.time / h : Math.max(0, b.max * (1 - (b.time - h) / h)); }
+            const cx = LOT_X + (t.hx + 0.5 - d[0] * 0.5) * LC + d[0] * off;
+            const cy = LOT_Y + (t.hy + 0.5 - d[1] * 0.5) * LC + d[1] * off;
+            const sc = 2 * LC * 0.9 / TL * (t.state === 'lot' ? 0.6 + 0.4 * ease(t.pop) : 1);
+            return { x: cx, y: cy, a: d[2], scale: sc };
         }
         return null;
     }
@@ -409,28 +542,29 @@
         ctx.globalAlpha = alpha * (1 - fade);
         ctx.translate(p.x * cs, p.y * cs);
         ctx.rotate(p.a);
-        ctx.scale(s * (1 + fade * 0.5), s * (1 + fade * 0.5));
+        ctx.scale(s, s);
         ctx.translate(-SP.w / 2, -SP.h / 2);
         if (t.hintT > 0) { ctx.shadowColor = '#fde047'; ctx.shadowBlur = 40 * (t.hintT % 0.5 < 0.25 ? 1 : 0.4); }
         const spr = sprites[t.color];
         if (spr) ctx.drawImage(spr, 0, 0);
         else { ctx.fillStyle = rgb(PAL[t.color]); ctx.fillRect(4, 4, SP.w - 8, SP.h - 8); }
         ctx.shadowBlur = 0;
-        // leere Ladefläche zart in der Laster-Farbe, damit man die Farbe sofort erkennt
-        ctx.fillStyle = rgb(PAL[t.color]);
-        ctx.globalAlpha *= 0.45;
+        // Ladefläche in der Laster-Farbe, damit man die Farbe sofort erkennt
+        const col = vivid(PAL[t.color]);
+        ctx.fillStyle = rgb(col, 0.75);
         ctx.fillRect(SP.bx, SP.by, SP.bw, SP.bh);
-        ctx.globalAlpha /= 0.45;
-        // Ladefläche füllt sich von hinten mit Sand
+        ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 3;
+        ctx.strokeRect(SP.bx + 1.5, SP.by + 1.5, SP.bw - 3, SP.bh - 3);
+        // Ladefläche füllt sich von hinten mit Sand (Körnung)
         const f = t.load / t.cap;
         if (f > 0) {
             const hh = SP.bh * f;
             ctx.fillStyle = rgb(PAL[t.color]);
-            ctx.fillRect(SP.bx, SP.by + SP.bh - hh, SP.bw, hh);
-            ctx.fillStyle = 'rgba(0,0,0,.14)';
-            for (let k = 0; k < 9; k++) ctx.fillRect(SP.bx + (k * 23) % SP.bw, SP.by + SP.bh - hh + ((k * 37) % Math.max(1, hh - 6)), 5, 5);
-            ctx.fillStyle = 'rgba(255,255,255,.22)';
-            ctx.fillRect(SP.bx, SP.by + SP.bh - hh, SP.bw, Math.min(6, hh));
+            ctx.fillRect(SP.bx + 3, SP.by + SP.bh - hh, SP.bw - 6, hh - 3);
+            ctx.fillStyle = 'rgba(0,0,0,.16)';
+            for (let k = 0; k < 9; k++) ctx.fillRect(SP.bx + 4 + (k * 23) % (SP.bw - 10), SP.by + SP.bh - hh + ((k * 37) % Math.max(1, hh - 8)), 5, 5);
+            ctx.fillStyle = 'rgba(255,255,255,.25)';
+            ctx.fillRect(SP.bx + 3, SP.by + SP.bh - hh, SP.bw - 6, Math.min(6, hh));
         }
         ctx.restore();
         // Restmenge als Plakette, immer aufrecht (Mitte der Ladefläche)
@@ -447,71 +581,87 @@
         ctx.restore();
     }
 
-    function roundRect(x, y, w, h, r) {
+    function roadPath() {
+        const s = cs;
         ctx.beginPath();
-        if (h <= 0 || w <= 0) return;
-        r = Math.min(r, w / 2, h / 2);
-        ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+        ctx.moveTo(MS * s, (MT + LANE_TOP) * s);
+        ctx.lineTo((MS + W) * s, (MT + LANE_TOP) * s);
+        ctx.arc((MS + W) * s, (MT + LANE_TOP + RR) * s, RR * s, -Math.PI / 2, Math.PI / 2);
+        ctx.lineTo(MS * s, (MT + LANE_BOT) * s);
+        ctx.arc(MS * s, (MT + LANE_TOP + RR) * s, RR * s, Math.PI / 2, Math.PI * 1.5);
+        ctx.closePath();
     }
 
     function draw(dt) {
         const s = cs;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = '#0d241b'; ctx.fillRect(0, 0, CW * s, TOTAL_H * s);
-        // Ringstraße
+        // Straße
         ctx.strokeStyle = flash > 0 ? 'rgb(' + (58 + flash * 90 | 0) + ',40,40)' : '#3a3f45';
         ctx.lineWidth = RW * s;
-        roundRect((M - R) * s, (M - R) * s, (W + 2 * R) * s, (H + 2 * R) * s, R * s); ctx.stroke();
-        ctx.strokeStyle = 'rgba(229,217,182,.45)'; ctx.lineWidth = 0.35 * s; ctx.setLineDash([2.5 * s, 2 * s]);
-        const e = R + RW / 2 - 0.5;
-        roundRect((M - e) * s, (M - e) * s, (W + 2 * e) * s, (H + 2 * e) * s, e * s); ctx.stroke();
+        roadPath(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(229,217,182,.4)'; ctx.lineWidth = 0.3 * s; ctx.setLineDash([2.2 * s, 1.8 * s]);
+        roadPath(); ctx.stroke();
         ctx.setLineDash([]);
-        // verborgene Botschaft unter dem Sand
-        const ox = M * s, oy = M * s;
-        const g = ctx.createRadialGradient(ox + W * s / 2, oy + H * s / 2, 0, ox + W * s / 2, oy + H * s / 2, Math.max(W, H) * s * 0.7);
-        g.addColorStop(0, '#2c5240'); g.addColorStop(1, '#0d241b');
-        ctx.fillStyle = g; ctx.fillRect(ox, oy, W * s, H * s);
-        ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const fs = Math.min(W * s / 6.5, H * s / 4.2);
-        LV.message.forEach(function (m, i) {
-            const want = i === 1 ? fs : fs * 0.75;
-            ctx.font = '800 ' + want + 'px Georgia, serif';
-            const k = Math.min(1, W * s * 0.88 / ctx.measureText(m).width);
-            ctx.font = '800 ' + want * k + 'px Georgia, serif';
-            ctx.fillText(m, ox + W * s / 2, oy + H * s / 2 + (i - 1) * fs * 1.15);
-        });
-        // Sandbild
-        const d = img.data;
-        for (let i = 0; i < W * H; i++) {
-            const v = grid[i], o = i * 4;
-            if (v < 0) { d[o + 3] = 0; continue; }
-            const c = PAL[v >> 2], k = 0.92 + (v & 3) * 0.04;
-            d[o] = Math.min(255, c[0] * k); d[o + 1] = Math.min(255, c[1] * k); d[o + 2] = Math.min(255, c[2] * k); d[o + 3] = 255;
+        // Saug-Zone markieren
+        ctx.fillStyle = 'rgba(253,230,138,.18)';
+        ctx.fillRect(MS * s, (MT + H) * s, W * s, 0.35 * s);
+        // Originalbild unter dem Sand: kommt beim Abtragen zum Vorschein, am Ende ganz
+        const ox = MS * s, oy = MT * s;
+        const ph = photo(LV);
+        ctx.fillStyle = '#0d241b'; ctx.fillRect(ox, oy, W * s, H * s);
+        if (ph.complete && ph.naturalWidth) {
+            ctx.globalAlpha = 0.9 + 0.1 * reveal;
+            ctx.drawImage(ph, ox, oy, W * s, H * s);
+            ctx.globalAlpha = 1;
         }
-        pctx.putImageData(img, 0, 0);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(pic, ox, oy, W * s, H * s);
-        ctx.imageSmoothingEnabled = true;
-        // Einfahrt markieren
-        ctx.fillStyle = 'rgba(253,230,138,.85)'; ctx.font = '800 ' + RW * 0.7 * s + 'px system-ui'; ctx.textAlign = 'center';
-        ctx.fillText('➜', (M - R) * s, (M + H + R) * s);
-        // Warteschlangen
-        ctx.fillStyle = 'rgba(253,230,138,.6)'; ctx.font = '700 ' + Math.max(10, s * 1.9) + 'px system-ui'; ctx.textAlign = 'center';
-        ctx.fillText('Warteschlange – vorderste antippen · Ring ' + ring.length + '/' + RING, CW * s / 2, (QUEUE_Y - 1.6) * s);
-        for (const t of trucks) {
-            if (t.state === 'gone' || t.state === 'enter') continue;
+        // Sandbild
+        if (left > 0) {
+            const d = img.data;
+            for (let i = 0; i < W * H; i++) {
+                const v = grid[i], o = i * 4;
+                if (v < 0) { d[o + 3] = 0; continue; }
+                const c = PAL[v >> 2], k = 0.92 + (v & 3) * 0.04;
+                d[o] = Math.min(255, c[0] * k); d[o + 1] = Math.min(255, c[1] * k); d[o + 2] = Math.min(255, c[2] * k); d[o + 3] = 255;
+            }
+            pctx.putImageData(img, 0, 0);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(pic, ox, oy, W * s, H * s);
+            ctx.imageSmoothingEnabled = true;
+        }
+        if (reveal > 0) {
+            // goldener Rahmen um das fertige Bild
+            ctx.strokeStyle = 'rgba(251,191,36,' + reveal + ')'; ctx.lineWidth = 0.6 * s;
+            ctx.strokeRect(ox, oy, W * s, H * s);
+        }
+        // Infeld
+        ctx.fillStyle = 'rgba(253,230,138,.6)'; ctx.font = '700 ' + Math.max(10, RR * 0.7 * s) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🚚 ' + onRoad() + ' / ' + RING + ' unterwegs', (MS + W / 2) * s, (MT + LANE_TOP + RR) * s);
+        // Parkplatz
+        ctx.fillStyle = '#2f3439';
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(LOT_X * s, LOT_Y * s, LOT_W * LC * s, LOT_H * LC * s, 1.5 * s) : ctx.rect(LOT_X * s, LOT_Y * s, LOT_W * LC * s, LOT_H * LC * s); ctx.fill();
+        ctx.strokeStyle = 'rgba(229,217,182,.18)'; ctx.lineWidth = Math.max(1, 0.25 * s);
+        for (let x = 1; x < LOT_W; x++) { ctx.beginPath(); ctx.moveTo((LOT_X + x * LC) * s, LOT_Y * s); ctx.lineTo((LOT_X + x * LC) * s, (LOT_Y + LOT_H * LC) * s); ctx.stroke(); }
+        for (let y = 1; y < LOT_H; y++) { ctx.beginPath(); ctx.moveTo(LOT_X * s, (LOT_Y + y * LC) * s); ctx.lineTo((LOT_X + LOT_W * LC) * s, (LOT_Y + y * LC) * s); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(253,230,138,.55)'; ctx.lineWidth = Math.max(1.5, 0.35 * s); ctx.setLineDash([1.6 * s, 1.2 * s]);
+        ctx.strokeRect(LOT_X * s, LOT_Y * s, LOT_W * LC * s, LOT_H * LC * s);
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(253,230,138,.6)'; ctx.font = '700 ' + Math.max(10, s * 1.8) + 'px system-ui';
+        ctx.fillText('🅿️ Parkplatz – Laster antippen zum Ausparken' + (queue.length ? ' · noch ' + queue.length + ' warten' : ''), CW * s / 2, (LOT_Y - 1.5) * s);
+        // Laster: Parkplatz zuerst, dann die fahrenden obendrauf
+        const order = lot.concat(ring);
+        for (const t of order) {
             const p = truckPos(t);
-            if (!p || (p.depth != null && p.depth >= QUEUE_ROWS)) continue;
+            if (!p) continue;
             if (t.hintT > 0) t.hintT -= dt;
-            drawTruck(t, p, p.depth ? 0.6 - p.depth * 0.15 : 1);
+            drawTruck(t, p, 1);
         }
         // fliegende Körner
         for (const q of particles) {
             const tp = truckPos(q.truck);
-            const tx = tp ? tp.x : CW / 2, ty = tp ? tp.y : M;
+            const tx = tp ? tp.x : CW / 2, ty = tp ? tp.y : MT + H;
             const k = Math.min(1, q.t / 0.2);
-            const px = q.x + M + (tx - q.x - M) * k, py = q.y + M + (ty - q.y - M) * k;
+            const px = q.x + MS + (tx - q.x - MS) * k, py = q.y + MT + (ty - q.y - MT) * k;
             ctx.fillStyle = rgb(PAL[q.c]);
             ctx.fillRect(px * s - s * 0.5, py * s - s * 0.5, s, s);
         }
@@ -523,8 +673,9 @@
         lastT = now;
         if (state === 'play' || state === 'won') {
             acc += dt;
-            while (acc > 1 / 60) { acc -= 1 / 60; stepSand(grid); stepTrucks(1 / 60); if (state === 'play') playTime += 1 / 60; }
+            while (acc > 1 / 60) { acc -= 1 / 60; for (let f = 0; f < FALL; f++) stepSand(grid); stepTrucks(1 / 60); if (state === 'play') playTime += 1 / 60; }
         }
+        if (state === 'won' && reveal < 1) reveal = Math.min(1, reveal + dt / 1.2);
         particles.forEach(function (q) { q.t += dt; });
         particles = particles.filter(function (q) { return q.t < 0.2; });
         if (flash > 0) flash = Math.max(0, flash - dt * 0.8);
@@ -537,9 +688,10 @@
         if (state !== 'play') return;
         const r = canvas.getBoundingClientRect();
         const x = (e.clientX - r.left) / cs, y = (e.clientY - r.top) / cs;
-        if (y < QUEUE_Y - 3) return;
-        const l = Math.max(0, Math.min(LANES - 1, Math.floor(x / (CW / LANES))));
-        if (lanes[l][0]) launch(lanes[l][0]);
+        const cx = Math.floor((x - LOT_X) / LC), cy = Math.floor((y - LOT_Y) / LC);
+        if (cx < 0 || cy < 0 || cx >= LOT_W || cy >= LOT_H) return;
+        const t = lotAt(cx, cy);
+        if (t) launch(t);
     });
 
     /* ---------- Ton ---------- */
@@ -577,9 +729,9 @@
     window.__t14 = {
         get state() { return state; }, get left() { return left; }, get time() { return playTime; }, get jams() { return jams; },
         get level() { return levelIndex; }, start: startLevel,
-        lanes: function () { return lanes; }, ring: function () { return ring; }, launch: function (t) { launch(t); },
+        lot: function () { return lot; }, queue: function () { return queue; }, isFree: function (t) { return !blockerOf(t); }, ring: function () { return ring; }, launch: function (t) { launch(t); },
         exposure: function () { return exposure(grid); }, RING: RING, plan: function () { return planStats; },
-        clearAll: function () { grid.fill(-1); left = 0; }
+        onRoad: onRoad, clearAll: function () { grid.fill(-1); left = 0; }
     };
 
     // erstes noch nicht geschafftes Bild
