@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Türchen 15 – Fäden ziehen</title>
+    <meta name="description" content="Adventskalender Türchen 15: Zieh die Wollfäden aus zwei Bildern." />
+    <meta name="theme-color" content="#0b1f17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Advent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="door.css?v=202612131529" />
+    <link rel="stylesheet" href="lights.css?v=202612131529" />
+    <link rel="stylesheet" href="styles.css?v=202612131529" />
+    <link rel="stylesheet" href="pins.css?v=202612131529" />
+</head>
+
+<body data-door="15" data-selfcheck="#levelDots .dot">
+    <div id="snowContainer" aria-hidden="true"></div>
+
+    <!-- Adventskalender: Türchen 15 öffnen -->
+    <div id="doorOverlay" class="door-overlay">
+        <h2 class="door-intro-title">Adventskalender</h2>
+        <div class="advent-board">
+            <div class="advent-board-head">DEZEMBER</div>
+            <div id="doorFrame" class="door-frame">
+                <div class="door-inside" aria-hidden="true">
+                    
+                    <svg class="door-inside-icon" viewBox="0 0 100 100">
+                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#e8eef6" stroke="#b45309" stroke-width="3" />
+                        <circle cx="50" cy="52" r="28" fill="#c22a20" />
+                        <path d="M26 40 Q50 52 74 38 M23 54 Q50 66 77 52 M30 70 Q50 76 70 68 M40 26 Q36 52 46 80 M58 25 Q66 52 58 80" stroke="#7f1d1d" stroke-width="3" fill="none" stroke-linecap="round" />
+                        <path d="M76 60 Q88 70 82 84 L88 82 M82 84 L80 78" stroke="#dcb48a" stroke-width="4" fill="none" stroke-linecap="round" />
+                    </svg>
+                    <div class="door-inside-text">Fäden ziehen</div>
+                </div>
+                <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 15 öffnen">
+                    <span class="door-face">
+                        <span class="door-number">15</span>
+                        <span class="door-star" aria-hidden="true">⭐</span>
+                        <span class="door-knob" aria-hidden="true"></span>
+                        <span class="door-padlock" aria-hidden="true">🔒</span>
+                    </span>
+                    <span class="door-back" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+        <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+        <div id="doorLock" class="door-lock" role="status" aria-live="polite">
+            <strong>🔒 Noch ein bisschen Geduld!</strong>
+            <span>Dieses Türchen darf erst am <b>15. Dezember</b> geöffnet werden.</span>
+            <span id="doorCountdown" class="door-countdown"></span>
+        </div>
+    </div>
+
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+    <a href="./" class="home-link" aria-label="Zurück zum Elfenhaus">🏠</a>
+    <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik ausschalten" aria-pressed="true">🔊</button>
+
+    <div class="pins-page">
+        <header class="pins-head">
+            <h1>Türchen 15<small>Fäden ziehen</small></h1>
+            <div id="levelDots" class="level-dots" aria-label="Bilder"></div>
+            <p id="levelIntro" class="level-intro"></p>
+        </header>
+
+        <div id="stageWrap" class="stage-wrap">
+            <canvas id="gameCanvas" class="pins-canvas" aria-label="Fadenbild – tippe auf einen Faden, damit er herausgleitet"></canvas>
+        </div>
+
+        <div class="pins-foot">
+            <div id="gameStats" class="pins-stats">🧶</div>
+            <div class="pins-actions">
+                <button id="btnHint" type="button" class="pins-btn" aria-label="Tipp">💡</button>
+                <button id="btnHelp" type="button" class="pins-btn" aria-label="So geht's">❔</button>
+                <button id="btnRestart" type="button" class="pins-btn">↺ Neu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anleitung -->
+    <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="modal-card">
+            <div class="modal-emoji">🧶🎅✨</div>
+            <h2 id="helpTitle" class="modal-title">So geht's</h2>
+            <p class="modal-text">Das Bild ist aus <b>Wollfäden</b> gelegt. Jeder Faden hat eine <b>Spitze</b>, die zeigt, wohin er gleitet.<br>Tippe einen Faden an: Ist der Weg bis zum Rand frei, gleitet er hinaus. Sonst stößt er an und du verlierst ein ❤️.<br>Räum beide Bilder ab!</p>
+            <button type="button" class="modal-btn" data-close>Los geht's!</button>
+        </div>
+    </div>
+
+    <!-- Ergebnis -->
+    <div id="resultModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <div class="modal-card">
+            <div id="resultEmoji" class="modal-emoji"></div>
+            <h2 id="resultTitle" class="modal-title"></h2>
+            <p id="resultText" class="modal-text"></p>
+            <button id="resultMain" type="button" class="modal-btn"></button>
+            <button id="resultRetry" type="button" class="modal-btn secondary result-retry">↺ Nochmal</button>
+        </div>
+    </div>
+
+    <script src="music.js?v=202612131529"></script>
+    <script src="effects.js?v=202612131529"></script>
+    <script src="assets/sandbild/levels.js?v=202612131529"></script>
+    <script src="tuerchen-15.js?v=202612131529"></script>
+    <script>
+        /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
+           altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und
+           Speicher leeren und neu laden. */
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var sel = document.body.getAttribute('data-selfcheck');
+                if (!sel || document.querySelector(sel)) return;
+                var key = 'selbstheilung_' + location.pathname;
+                try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+                var jobs = [];
+                if ('serviceWorker' in navigator) {
+                    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+                    }));
+                }
+                if (window.caches) {
+                    jobs.push(caches.keys().then(function (ks) {
+                        return Promise.all(ks.filter(function (k) { return k !== 'elfenhaus-meta'; }).map(function (k) { return caches.delete(k); }));
+                    }));
+                }
+                Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+            }, 2500);
+        });
+    </script>
+</body>
+
+</html>

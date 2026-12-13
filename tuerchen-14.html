@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Türchen 14 – Sand-Laster</title>
+    <meta name="description" content="Adventskalender Türchen 14: Fahr zwei Sandbilder mit bunten Lastern ab." />
+    <meta name="theme-color" content="#0b1f17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Advent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="door.css?v=202612131529" />
+    <link rel="stylesheet" href="lights.css?v=202612131529" />
+    <link rel="stylesheet" href="styles.css?v=202612131529" />
+    <link rel="stylesheet" href="pins.css?v=202612131529" />
+</head>
+
+<body data-door="14" data-selfcheck="#levelDots .dot">
+    <div id="snowContainer" aria-hidden="true"></div>
+
+    <!-- Adventskalender: Türchen 14 öffnen -->
+    <div id="doorOverlay" class="door-overlay">
+        <h2 class="door-intro-title">Adventskalender</h2>
+        <div class="advent-board">
+            <div class="advent-board-head">DEZEMBER</div>
+            <div id="doorFrame" class="door-frame">
+                <div class="door-inside" aria-hidden="true">
+                    
+                    <svg class="door-inside-icon" viewBox="0 0 100 100">
+                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#e8eef6" stroke="#b45309" stroke-width="3" />
+                        <path d="M18 62 Q30 30 50 40 Q66 22 82 62 Z" fill="#dcb48a" /><path d="M30 62 Q44 44 56 52 Q66 42 74 62 Z" fill="#c22a20" />
+                        <circle cx="38" cy="44" r="2" fill="#f4efe4" /><circle cx="60" cy="38" r="2" fill="#9fb4c6" /><circle cx="50" cy="50" r="2" fill="#5e3f27" />
+                        <rect x="20" y="66" width="38" height="18" rx="3" fill="#7f1d1d" /><rect x="24" y="69" width="30" height="12" rx="2" fill="#dcb48a" />
+                        <rect x="58" y="70" width="18" height="14" rx="3" fill="#dc2626" /><rect x="64" y="72" width="9" height="6" rx="1.5" fill="#bfe3f5" />
+                        <circle cx="30" cy="86" r="4.5" fill="#1f1a17" /><circle cx="68" cy="86" r="4.5" fill="#1f1a17" />
+                    </svg>
+                    <div class="door-inside-text">Sand-Laster</div>
+                </div>
+                <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 14 öffnen">
+                    <span class="door-face">
+                        <span class="door-number">14</span>
+                        <span class="door-star" aria-hidden="true">⭐</span>
+                        <span class="door-knob" aria-hidden="true"></span>
+                        <span class="door-padlock" aria-hidden="true">🔒</span>
+                    </span>
+                    <span class="door-back" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+        <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+        <div id="doorLock" class="door-lock" role="status" aria-live="polite">
+            <strong>🔒 Noch ein bisschen Geduld!</strong>
+            <span>Dieses Türchen darf erst am <b>14. Dezember</b> geöffnet werden.</span>
+            <span id="doorCountdown" class="door-countdown"></span>
+        </div>
+    </div>
+
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+    <a href="./" class="home-link" aria-label="Zurück zum Elfenhaus">🏠</a>
+    <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik ausschalten" aria-pressed="true">🔊</button>
+
+    <div class="pins-page">
+        <header class="pins-head">
+            <h1>Türchen 14<small>Sand-Laster</small></h1>
+            <div id="levelDots" class="level-dots" aria-label="Bilder"></div>
+            <p id="levelIntro" class="level-intro"></p>
+        </header>
+
+        <div id="stageWrap" class="stage-wrap">
+            <canvas id="gameCanvas" class="pins-canvas" aria-label="Sandbild – tippe auf einen Laster in der Warteschlange, damit er losfährt"></canvas>
+        </div>
+
+        <div class="pins-foot">
+            <div id="gameStats" class="pins-stats">🏖️ 100 %</div>
+            <div class="pins-actions">
+                <button id="btnHint" type="button" class="pins-btn" aria-label="Tipp">💡</button>
+                <button id="btnHelp" type="button" class="pins-btn" aria-label="So geht's">❔</button>
+                <button id="btnRestart" type="button" class="pins-btn">↺ Neu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anleitung -->
+    <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="modal-card">
+            <div class="modal-emoji">🚚🏖️🎅</div>
+            <h2 id="helpTitle" class="modal-title">So geht's</h2>
+            <p class="modal-text">Das Bild besteht aus Sand. Tippe auf den vordersten <b>Laster</b> einer Warteschlange: Er fährt auf die <b>Ringstraße</b> und dreht Runden um das Bild. Dabei saugt er <b>Sand in seiner Farbe</b> an, wo der Sand an die Straße grenzt – der Rest rieselt nach.<br>Ist er voll, fährt er weg. Auf den Ring passen nur <b>5 Laster</b>. Findet einer eine ganze Runde lang nichts, gibt es <b>Stau</b> und er stellt sich hinten wieder an.<br>Zwei Bilder warten auf dich!</p>
+            <button type="button" class="modal-btn" data-close>Los geht's!</button>
+        </div>
+    </div>
+
+    <!-- Ergebnis -->
+    <div id="resultModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <div class="modal-card">
+            <div id="resultEmoji" class="modal-emoji"></div>
+            <h2 id="resultTitle" class="modal-title"></h2>
+            <p id="resultText" class="modal-text"></p>
+            <button id="resultMain" type="button" class="modal-btn"></button>
+            <button id="resultRetry" type="button" class="modal-btn secondary result-retry">↺ Nochmal</button>
+        </div>
+    </div>
+
+    <script src="music.js?v=202612131529"></script>
+    <script src="effects.js?v=202612131529"></script>
+    <script src="assets/sandbild/levels.js?v=202612131529"></script>
+    <script src="tuerchen-14.js?v=202612131529"></script>
+    <script>
+        /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
+           altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und
+           Speicher leeren und neu laden. */
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var sel = document.body.getAttribute('data-selfcheck');
+                if (!sel || document.querySelector(sel)) return;
+                var key = 'selbstheilung_' + location.pathname;
+                try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+                var jobs = [];
+                if ('serviceWorker' in navigator) {
+                    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+                    }));
+                }
+                if (window.caches) {
+                    jobs.push(caches.keys().then(function (ks) {
+                        return Promise.all(ks.filter(function (k) { return k !== 'elfenhaus-meta'; }).map(function (k) { return caches.delete(k); }));
+                    }));
+                }
+                Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+            }, 2500);
+        });
+    </script>
+</body>
+
+</html>
