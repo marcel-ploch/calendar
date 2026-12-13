@@ -15,7 +15,7 @@
     const LOT_W = 7, LOT_H = 4; // Parkplatz in Stellplatz-Feldern (ein Laster belegt 2 Felder)
     const LOT_FILL = 12;       // so viele Laster stehen gleichzeitig auf dem Parkplatz
     const DIRS = { up: [0, -1, 0], right: [1, 0, Math.PI / 2], down: [0, 1, Math.PI], left: [-1, 0, -Math.PI / 2] };
-    const DRIVE_IN = 0.75;     // Sekunden für die Fahrt von der Warteschlange zum Start
+    let DRIVE_V = 30;          // Tempo auf der Zufahrt (Zellen/s), wird pro Level gesetzt
     const PARAMS = new URLSearchParams(location.search);
     const DEBUG = PARAMS.get('debug') === 'true';
     const tune = function (k, v) { const x = parseFloat(PARAMS.get(k)); return DEBUG && x > 0 ? x : v; };
@@ -36,6 +36,7 @@
 
     // Level-abhängige Größen (in Zellen)
     let LV, W, H, PAL, NCOL, CAP, TL, TWID, RW, RR, MS, MT, LANE_TOP, LANE_BOT, LOOP, SPEED, GAP, INTAKE, CW, LC, LOT_X, LOT_Y, TOTAL_H, img;
+    let LM, ZW, FY, LXL, LXR, BYL, ENTRY_U, MERGE;
     let levelIndex = 0, progress = loadProgress();
     let grid, total, left, trucks, queue, lot, ring, particles, state, cs, dpr, lastT, acc = 0, flash, playTime, planStats, reveal = 0;
     let expTick = 0, expNow = null, jams = 0;
@@ -119,12 +120,23 @@
         CW = W + 2 * MS;
         LOOP = 2 * W + 2 * Math.PI * RR;
         SPEED = LOOP / LAP_SEC;
+        DRIVE_V = SPEED * 0.8;
         GAP = TL + 1.4;
         INTAKE = Math.round(TL * INTAKE_F);
-        LC = (CW - 2) / LOT_W;                    // Stellplatz-Feld
-        LOT_X = (CW - LOT_W * LC) / 2;
-        LOT_Y = MT + LANE_BOT + RW / 2 + 3.2;
-        TOTAL_H = LOT_Y + LOT_H * LC + 0.8;
+        // Zufahrt rund um den Parkplatz, mündet links in die Ringstraße
+        ZW = TWID + 1.2;                          // Breite der Zufahrt
+        LM = ZW + 0.3;                            // Rand um den Parkplatz
+        LC = (CW - 2 * LM) / LOT_W;               // Stellplatz-Feld
+        LOT_X = LM;
+        LOT_Y = MT + LANE_BOT + RW / 2 + LM + 0.6;
+        FY = LOT_Y - LM / 2;                      // Zufahrt oben
+        BYL = LOT_Y + LOT_H * LC + LM / 2;        // Zufahrt unten
+        LXL = LOT_X - LM / 2;                     // Zufahrt links
+        LXR = LOT_X + LOT_W * LC + LM / 2;        // Zufahrt rechts
+        TOTAL_H = BYL + LM / 2 + 0.3;
+        // Einmündung: Mitte der linken Kurve (Fahrtrichtung dort: nach oben)
+        ENTRY_U = 2 * W + 1.5 * Math.PI * RR;
+        MERGE = { x: MS - RR, y: MT + LANE_BOT - RR };
         pic.width = W; pic.height = H;
         img = pctx.createImageData(W, H);
         buildSprites();
@@ -189,7 +201,8 @@
     function entryFree(list) {
         for (const t of list) {
             if (t.u == null || t.u < 0) continue;
-            if (t.u < GAP || t.u > LOOP - GAP) return false;
+            const dd = ((t.u - ENTRY_U) % LOOP + LOOP) % LOOP;
+            if (dd < GAP || dd > LOOP - GAP) return false;
         }
         return true;
     }
@@ -258,7 +271,7 @@
             }
             for (let f = 0; f < FALL; f++) stepSand(g);
             for (const t of sim) {
-                if (t.u < 0) { if (!entryFree(sim)) continue; t.u = 0; }
+                if (t.u < 0) { if (!entryFree(sim)) continue; t.u = ENTRY_U; }
                 t.u = (t.u + SPEED / 60) % LOOP;
                 t.idle++;
                 absorb(g, t, ringXY(t.u), function () { pending--; t.idle = 0; });
@@ -359,7 +372,7 @@
         }
         if (onRoad() >= RING) { t.bump = { time: 0, max: 0.2 * LC }; ringFull(); return; }
         lot.splice(lot.indexOf(t), 1);
-        t.state = 'exit'; t.anim = 0; t.dist = (pathOf(t).length + 1.2) * LC; t.u = -1; t.idle = 0;
+        t.state = 'drive'; t.route = buildRoute(t); t.dist = 0; t.speed = 0; t.u = -1; t.idle = 0;
         ring.push(t);
         playBeep(320 + t.color * 40, 0.06);
         fillLot();
@@ -387,13 +400,14 @@
             if (t.bump) { t.bump.time += dt; if (t.bump.time > 0.34) t.bump = null; }
         }
         for (const t of ring) {
-            if (t.state === 'exit') {
-                t.anim += dt / 0.4;
-                if (t.anim >= 1) { t.from = truckPos(t); t.state = 'drive'; t.anim = 0; }
+            if (t.state === 'drive') {
+                // anfahren, dann zügig über die Zufahrt
+                t.speed = Math.min(DRIVE_V, t.speed + DRIVE_V * dt * 2.5);
+                t.dist += t.speed * dt;
+                if (t.dist >= t.route.len) { t.dist = t.route.len; t.state = 'enter'; }
                 continue;
             }
-            if (t.state === 'drive') { t.anim += dt / DRIVE_IN; if (t.anim >= 1) t.state = 'enter'; continue; }
-            if (t.state === 'enter') { if (!entryFree(ring)) continue; t.state = 'ring'; t.u = 0; }
+            if (t.state === 'enter') { if (!entryFree(ring)) continue; t.state = 'ring'; t.u = ENTRY_U; }
             if (t.state !== 'ring') continue;
             t.u = (t.u + SPEED * dt) % LOOP;
             absorb(grid, t, ringXY(t.u), function (i, v) {
@@ -499,6 +513,59 @@
 
     const ease = function (k) { return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; };
 
+    /* ---------- Zufahrt: Weg vom Stellplatz bis auf die Ringstraße ---------- */
+    function lotScale() { return 2 * LC * 0.9 / TL; }
+    function buildRoute(t) {
+        const d = DIRS[t.dir];
+        const start = { x: LOT_X + (t.hx + 0.5 - d[0] * 0.5) * LC, y: LOT_Y + (t.hy + 0.5 - d[1] * 0.5) * LC };
+        // 1) geradeaus aus der Lücke bis auf die Zufahrt
+        const out = { x: d[0] ? (d[0] > 0 ? LXR : LXL) : start.x, y: d[1] ? (d[1] > 0 ? BYL : FY) : start.y };
+        const wp = [start, out];
+        // 2) außen herum bis zur Ecke links oben
+        if (t.dir === 'right') wp.push({ x: LXR, y: FY });
+        if (t.dir === 'down') wp.push({ x: LXL, y: BYL });
+        wp.push({ x: LXL, y: FY });
+        // 3) hoch zur Einmündung
+        wp.push({ x: LXL, y: FY - LM * 0.6 });
+        const pts = [];
+        const r = ZW * 0.9;
+        const push = function (q) { const l = pts[pts.length - 1]; if (!l || Math.hypot(q.x - l.x, q.y - l.y) > 0.05) pts.push(q); };
+        push(wp[0]);
+        for (let i = 1; i < wp.length - 1; i++) {
+            const A = wp[i - 1], B = wp[i], C = wp[i + 1];
+            const l1 = Math.hypot(B.x - A.x, B.y - A.y), l2 = Math.hypot(C.x - B.x, C.y - B.y);
+            if (l1 < 0.01) continue;
+            const rr = Math.min(r, l1 / 2, l2 / 2);
+            const p1 = { x: B.x - (B.x - A.x) / l1 * rr, y: B.y - (B.y - A.y) / l1 * rr };
+            const p2 = { x: B.x + (C.x - B.x) / (l2 || 1) * rr, y: B.y + (C.y - B.y) / (l2 || 1) * rr };
+            push(p1);
+            for (let k = 1; k <= 8; k++) { const u = k / 8, v = 1 - u; push({ x: v * v * p1.x + 2 * u * v * B.x + u * u * p2.x, y: v * v * p1.y + 2 * u * v * B.y + u * u * p2.y }); }
+        }
+        // sanftes S hinüber in die linke Kurve der Ringstraße
+        const P0 = wp[wp.length - 1], P3 = MERGE, dy = P0.y - P3.y;
+        const P1 = { x: P0.x, y: P0.y - dy * 0.5 }, P2 = { x: P3.x, y: P3.y + dy * 0.5 };
+        for (let k = 0; k <= 12; k++) {
+            const u = k / 12, v = 1 - u;
+            push({ x: v * v * v * P0.x + 3 * v * v * u * P1.x + 3 * v * u * u * P2.x + u * u * u * P3.x,
+                   y: v * v * v * P0.y + 3 * v * v * u * P1.y + 3 * v * u * u * P2.y + u * u * u * P3.y });
+        }
+        const cum = [0];
+        for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+        const exitLen = Math.hypot(out.x - start.x, out.y - start.y);
+        return { pts: pts, cum: cum, len: cum[cum.length - 1], exitLen: exitLen, a0: d[2] };
+    }
+    function routeAt(R, dist) {
+        const P = R.pts, C = R.cum;
+        let i = 1;
+        while (i < P.length - 1 && C[i] < dist) i++;
+        const seg = C[i] - C[i - 1] || 1, k = Math.max(0, Math.min(1, (dist - C[i - 1]) / seg));
+        const x = P[i - 1].x + (P[i].x - P[i - 1].x) * k, y = P[i - 1].y + (P[i].y - P[i - 1].y) * k;
+        const a = Math.atan2(P[i].x - P[i - 1].x, -(P[i].y - P[i - 1].y));
+        // beim Ausparken von Parkplatz- auf Straßengröße schrumpfen
+        const f = Math.min(1, dist / Math.max(1, R.exitLen));
+        return { x: x, y: y, a: a, scale: lotScale() + (1 - lotScale()) * ease(f) };
+    }
+
     // Position in Canvas-Zellen
     function truckPos(t) {
         if (t.state === 'ring') { const p = ringXY(t.u); return { x: p.x + MS, y: p.y + MT, a: p.a }; }
@@ -507,25 +574,11 @@
             const d = t.fade * TL * 1.6;
             return { x: t.lp.x + MS + Math.sin(t.lp.a) * d, y: t.lp.y + MT - Math.cos(t.lp.a) * d, a: t.lp.a, fade: t.fade };
         }
-        if (t.state === 'drive' || t.state === 'enter') {
-            // vom Parkplatz zur Einfahrt links oben an der Straße
-            const k = ease(Math.min(1, t.anim == null ? 1 : t.anim));
-            const tx = MS - TL * 0.2, ty = MT + LANE_TOP;
-            const f = t.from || { x: tx, y: ty + 10, a: 0, scale: 1 };
-            const sc = (f.scale || 1) + (1 - (f.scale || 1)) * k;
-            // leichter Bogen nach links, damit es nach Fahren aussieht
-            const bx = f.x + (tx - f.x) * k - Math.sin(k * Math.PI) * TL * 0.8;
-            const by = f.y + (ty - f.y) * k;
-            let da = Math.PI / 2 - f.a;
-            while (da > Math.PI) da -= 2 * Math.PI;
-            while (da < -Math.PI) da += 2 * Math.PI;
-            return { x: bx, y: by, a: f.a + da * k, scale: sc };
-        }
-        if (t.state === 'lot' || t.state === 'exit') {
+        if (t.state === 'drive' || t.state === 'enter') return routeAt(t.route, t.dist);
+        if (t.state === 'lot') {
             const d = DIRS[t.dir];
             let off = 0;
-            if (t.state === 'exit') off = ease(Math.min(1, t.anim)) * t.dist;
-            else if (t.bump) { const h = 0.17, b = t.bump; off = b.time < h ? b.max * b.time / h : Math.max(0, b.max * (1 - (b.time - h) / h)); }
+            if (t.bump) { const h = 0.17, b = t.bump; off = b.time < h ? b.max * b.time / h : Math.max(0, b.max * (1 - (b.time - h) / h)); }
             const cx = LOT_X + (t.hx + 0.5 - d[0] * 0.5) * LC + d[0] * off;
             const cy = LOT_Y + (t.hy + 0.5 - d[1] * 0.5) * LC + d[1] * off;
             const sc = 2 * LC * 0.9 / TL * (t.state === 'lot' ? 0.6 + 0.4 * ease(t.pop) : 1);
@@ -581,6 +634,14 @@
         ctx.restore();
     }
 
+    function zufahrtPath() {
+        ctx.beginPath();
+        const s = cs;
+        ctx.moveTo(LXL * s, BYL * s); ctx.lineTo(LXR * s, BYL * s); ctx.lineTo(LXR * s, FY * s); ctx.lineTo(LXL * s, FY * s); ctx.closePath();
+        const P0 = { x: LXL, y: FY - LM * 0.6 }, dy = P0.y - MERGE.y;
+        ctx.moveTo(LXL * s, FY * s); ctx.lineTo(P0.x * s, P0.y * s);
+        ctx.bezierCurveTo(P0.x * s, (P0.y - dy * 0.5) * s, MERGE.x * s, (MERGE.y + dy * 0.5) * s, MERGE.x * s, MERGE.y * s);
+    }
     function roadPath() {
         const s = cs;
         ctx.beginPath();
@@ -603,6 +664,12 @@
         ctx.strokeStyle = 'rgba(229,217,182,.4)'; ctx.lineWidth = 0.3 * s; ctx.setLineDash([2.2 * s, 1.8 * s]);
         roadPath(); ctx.stroke();
         ctx.setLineDash([]);
+        // Zufahrt um den Parkplatz und Einmündung in die Ringstraße
+        ctx.strokeStyle = '#3a3f45'; ctx.lineWidth = ZW * s; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        zufahrtPath(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(229,217,182,.3)'; ctx.lineWidth = 0.25 * s; ctx.setLineDash([1.6 * s, 1.6 * s]);
+        zufahrtPath(); ctx.stroke();
+        ctx.setLineDash([]); ctx.lineCap = 'butt';
         // Saug-Zone markieren
         ctx.fillStyle = 'rgba(253,230,138,.18)';
         ctx.fillRect(MS * s, (MT + H) * s, W * s, 0.35 * s);
@@ -647,7 +714,7 @@
         ctx.strokeRect(LOT_X * s, LOT_Y * s, LOT_W * LC * s, LOT_H * LC * s);
         ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(253,230,138,.6)'; ctx.font = '700 ' + Math.max(10, s * 1.8) + 'px system-ui';
-        ctx.fillText('🅿️ Parkplatz – Laster antippen zum Ausparken' + (queue.length ? ' · noch ' + queue.length + ' warten' : ''), CW * s / 2, (LOT_Y - 1.5) * s);
+        ctx.fillText('🅿️ Laster antippen zum Ausparken' + (queue.length ? ' · noch ' + queue.length + ' warten' : ''), CW * s / 2, BYL * s);
         // Laster: Parkplatz zuerst, dann die fahrenden obendrauf
         const order = lot.concat(ring);
         for (const t of order) {

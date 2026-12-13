@@ -24,9 +24,14 @@
     const intro = document.getElementById('levelIntro');
     const cache = document.createElement('canvas');
     const cctx = cache.getContext('2d');
+    const glass = document.createElement('canvas');   // Ebene für die Glas-Fäden
+    const gctx = glass.getContext('2d');
 
     let threads, occ, hearts, state, cs, dpr, lastT, dirty, moving, bumps, remaining;
 
+    // Reduzierte, festliche Fadenfarben: jeder Faden bekommt eine davon (nächste zur Bildfarbe)
+    const FARBEN = ['#f2e8d5', '#c8372d', '#2e7d4f', '#e3a73a', '#8c5f43'];
+    const ABGLEICH = ['#f2e8d5', '#c8372d', '#2e7d4f', '#e3a73a', '#4a3226']; // zum Zuordnen der Bildfarben
     function hexToRgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
     function rgb(c, k) { k = k || 1; return 'rgb(' + Math.min(255, c[0] * k | 0) + ',' + Math.min(255, c[1] * k | 0) + ',' + Math.min(255, c[2] * k | 0) + ')'; }
     const photos = {};
@@ -136,13 +141,27 @@
     function reset() {
         threads = generate();
         occ = new Int16Array(W * H).fill(-1);
-        threads.forEach(function (t, id) { t.id = id; t.cells.forEach(function (c) { occ[c[1] * W + c[0]] = id; }); });
+        const F = ABGLEICH.map(hexToRgb);
+        threads.forEach(function (t, id) {
+            t.id = id;
+            const sum = [0, 0, 0];
+            t.cells.forEach(function (c) {
+                occ[c[1] * W + c[0]] = id;
+                const q = PAL[colorAt(c[0], c[1])];
+                sum[0] += q[0]; sum[1] += q[1]; sum[2] += q[2];
+            });
+            const n = t.cells.length, m = [sum[0] / n, sum[1] / n, sum[2] / n];
+            let best = 0, bd = 1e9;
+            F.forEach(function (f, k) { const d = (f[0] - m[0]) ** 2 + (f[1] - m[1]) ** 2 + (f[2] - m[2]) ** 2; if (d < bd) { bd = d; best = k; } });
+            t.col = FARBEN[best];
+            t.dark = best === 4;
+        });
         hearts = HEARTS;
         state = 'play';
         moving = []; bumps = [];
         remaining = threads.length;
         dirty = true;
-        intro.textContent = 'Bild ' + (levelIndex + 1) + ' von ' + LEVELS.length + ': ' + LV.name + '. Tippe einen Faden an – er gleitet in Richtung seiner Spitze hinaus.';
+        intro.textContent = 'Bild ' + (levelIndex + 1) + ' von ' + LEVELS.length + ': ' + LV.name + '. Drück auf einen Faden, die Lupe zeigt ihn – loslassen, und er gleitet hinaus.';
         updateStats();
     }
 
@@ -239,8 +258,8 @@
         dpr = Math.min(2, window.devicePixelRatio || 1);
         canvas.style.width = Math.floor(W * cs) + 'px';
         canvas.style.height = Math.floor(H * cs) + 'px';
-        canvas.width = cache.width = Math.floor(W * cs * dpr);
-        canvas.height = cache.height = Math.floor(H * cs * dpr);
+        canvas.width = cache.width = glass.width = Math.floor(W * cs * dpr);
+        canvas.height = cache.height = glass.height = Math.floor(H * cs * dpr);
         dirty = true;
     }
 
@@ -263,51 +282,65 @@
         return pts;
     }
 
-    function drawThread(c, t, offset, glow) {
+    // Fäden als Glas: helle Kante, getönter durchscheinender Kern; alle zusammen auf einer Ebene,
+    // die dann halbdurchsichtig auf das Bild gelegt wird
+    function drawThreads(c, items) {
         const s = cs;
-        const pts = pathPoints(t, offset);
-        const P = function (p) { return [(p[0] + 0.5) * s, (p[1] + 0.5) * s]; };
-        c.lineCap = 'round'; c.lineJoin = 'round';
-        // dunkle Kontur
-        c.strokeStyle = glow ? 'rgba(253,224,71,.95)' : 'rgba(20,12,6,.55)';
-        c.lineWidth = s * (glow ? 1.0 : 0.88);
-        c.beginPath();
-        pts.forEach(function (p, i) { const q = P(p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); });
-        if (pts.length === 1) { const q = P(pts[0]); c.lineTo(q[0] + 0.01, q[1]); }
-        c.stroke();
-        // farbige Wolle je Zelle
-        c.lineWidth = s * 0.7;
-        for (let i = 0; i < pts.length; i++) {
-            const a = P(pts[i]), b = P(pts[Math.min(pts.length - 1, i + 1)]);
-            const prev = P(pts[Math.max(0, i - 1)]);
-            const col = PAL[colorAt(pts[i][2][0], pts[i][2][1])];
-            c.strokeStyle = rgb(col);
-            c.beginPath();
-            c.moveTo((a[0] + prev[0]) / 2, (a[1] + prev[1]) / 2);
-            c.lineTo(a[0], a[1]);
-            c.lineTo((a[0] + b[0]) / 2 + 0.01, (a[1] + b[1]) / 2);
-            c.stroke();
-            // Glanz / Wollstreifen
-            c.strokeStyle = rgb(col, 1.18);
-            c.lineWidth = s * 0.1;
-            c.beginPath();
-            c.moveTo(a[0] - s * 0.16, a[1] - s * 0.16); c.lineTo(a[0] + s * 0.06, a[1] - s * 0.22);
-            c.stroke();
-            c.lineWidth = s * 0.7;
-        }
-        // Spitze
-        const h = P(pts[0]);
+        gctx.setTransform(1, 0, 0, 1, 0, 0);
+        gctx.clearRect(0, 0, glass.width, glass.height);
+        gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        gctx.lineCap = 'round'; gctx.lineJoin = 'round';
+        const edge = Math.max(1.2, s * 0.08);
+        items.forEach(function (it) {
+            const pts = pathPoints(it.t, it.offset);
+            const line = function (w) {
+                gctx.lineWidth = w;
+                gctx.beginPath();
+                pts.forEach(function (p, i) { const x = (p[0] + 0.5) * s, y = (p[1] + 0.5) * s; if (i) gctx.lineTo(x, y); else gctx.moveTo(x, y); });
+                if (pts.length === 1) gctx.lineTo((pts[0][0] + 0.5) * s + 0.01, (pts[0][1] + 0.5) * s);
+                gctx.stroke();
+            };
+            gctx.strokeStyle = it.glow ? '#fde047' : '#ffffff';
+            line(s * (it.glow ? 0.8 : 0.66));
+            gctx.globalCompositeOperation = 'destination-out';
+            line(s * 0.66 - edge * 2);
+            gctx.globalCompositeOperation = 'source-over';
+            gctx.globalAlpha = 0.85;
+            gctx.strokeStyle = it.t.col;
+            line(s * 0.66 - edge * 2);
+            gctx.globalAlpha = 1;
+        });
+        c.save();
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        c.globalAlpha = 0.7;
+        c.drawImage(glass, 0, 0);
+        c.restore();
+        items.forEach(function (it) { drawHead(c, it.t, it.offset); });
+    }
+    function drawThread(c, t, offset, glow) { drawThreads(c, [{ t: t, offset: offset, glow: glow }]); }
+
+    // Spitze: Dreieck in Fadenfarbe, darin ein heller Winkel (deckend, damit die Richtung klar bleibt)
+    function drawHead(c, t, offset) {
+        const s = cs;
+        const p0 = pathPoints(t, offset)[0];
+        const h = [(p0[0] + 0.5) * s, (p0[1] + 0.5) * s];
         const dx = t.dir[0], dy = t.dir[1];
-        // große weiße Pfeilspitze mit dunklem Rand: zeigt klar, wohin der Faden gleitet
-        const tipX = h[0] + dx * s * 0.78, tipY = h[1] + dy * s * 0.78;
-        const bxp = h[0] - dx * s * 0.18, byp = h[1] - dy * s * 0.18;
-        c.fillStyle = '#fffaf0';
-        c.strokeStyle = 'rgba(20,12,6,.85)'; c.lineWidth = Math.max(1, s * 0.11); c.lineJoin = 'round';
+        const tipX = h[0] + dx * s * 0.62, tipY = h[1] + dy * s * 0.62;
+        const bx = h[0] - dx * s * 0.12, by = h[1] - dy * s * 0.12;
+        c.fillStyle = t.col;
+        c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = Math.max(1, s * 0.07); c.lineJoin = 'round';
         c.beginPath();
         c.moveTo(tipX, tipY);
-        c.lineTo(bxp - dy * s * 0.46, byp + dx * s * 0.46);
-        c.lineTo(bxp + dy * s * 0.46, byp - dx * s * 0.46);
+        c.lineTo(bx - dy * s * 0.44, by + dx * s * 0.44);
+        c.lineTo(bx + dy * s * 0.44, by - dx * s * 0.44);
         c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = t.dark ? '#f2e8d5' : '#1d2b24'; c.lineWidth = Math.max(1, s * 0.1); c.lineCap = 'round';
+        const mx = h[0] + dx * s * 0.2, my = h[1] + dy * s * 0.2;
+        c.beginPath();
+        c.moveTo(mx - dx * s * 0.2 - dy * s * 0.2, my - dy * s * 0.2 + dx * s * 0.2);
+        c.lineTo(mx, my);
+        c.lineTo(mx - dx * s * 0.2 + dy * s * 0.2, my - dy * s * 0.2 - dx * s * 0.2);
+        c.stroke();
     }
 
     function drawBackground(c) {
@@ -332,14 +365,30 @@
         cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         drawBackground(cctx);
         const busy = new Set(bumps.map(function (b) { return b.t; }));
-        // Untergrund je belegter Zelle in gedämpfter Bildfarbe, damit keine Lücken das Bild zerreißen
+        // ruhiger dunkler Untergrund unter den Fäden; das Bild zeigt sich erst, wenn Fäden weg sind
+        // Milchglas: unter den Fäden liegt das Bild weichgezeichnet und leicht abgedunkelt
+        cctx.save();
+        cctx.beginPath();
+        let any = false;
         for (let i = 0; i < W * H; i++) {
             const o = occ[i];
             if (o < 0 || busy.has(threads[o]) || threads[o].hintT > 0) continue;
-            cctx.fillStyle = rgb(PAL[parseInt(LV.data[i], 36)], 0.5);
-            cctx.fillRect((i % W) * cs - 0.3, (i / W | 0) * cs - 0.3, cs + 0.6, cs + 0.6);
+            cctx.rect((i % W) * cs - 0.3, (i / W | 0) * cs - 0.3, cs + 0.6, cs + 0.6);
+            any = true;
         }
-        threads.forEach(function (t) { if (!t.removed && !busy.has(t) && !(t.hintT > 0)) drawThread(cctx, t, 0, false); });
+        if (any) {
+            cctx.clip();
+            const ph = photo(LV);
+            if (ph.complete && ph.naturalWidth) {
+                cctx.filter = 'blur(' + Math.max(1, cs * 0.22) + 'px) saturate(1.2)';
+                cctx.drawImage(ph, -cs, -cs, (W + 2) * cs, (H + 2) * cs);
+                cctx.filter = 'none';
+            }
+            cctx.fillStyle = 'rgba(14,30,22,.22)';
+            cctx.fillRect(0, 0, W * cs, H * cs);
+        }
+        cctx.restore();
+        drawThreads(cctx, threads.filter(function (t) { return !t.removed && !busy.has(t) && !(t.hintT > 0); }).map(function (t) { return { t: t, offset: 0, glow: false }; }));
         dirty = false;
     }
 
@@ -362,6 +411,36 @@
             ctx.beginPath(); ctx.arc((h[0] + 0.5 + b.t.dir[0] * b.p) * cs, (h[1] + 0.5 + b.t.dir[1] * b.p) * cs, cs * 0.9, 0, Math.PI * 2); ctx.fill();
         });
         moving.forEach(function (m) { drawThread(ctx, m.t, m.p, false); });
+        // gezielter Faden: Rest abdunkeln, Faden leuchtet gelb
+        if (aim && aim.id >= 0 && !threads[aim.id].removed) {
+            const t = threads[aim.id];
+            const strokePts = function (pts) {
+                ctx.beginPath();
+                pts.forEach(function (p, i) { const x = (p[0] + 0.5) * cs, y = (p[1] + 0.5) * cs; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+                if (pts.length === 1) ctx.lineTo((pts[0][0] + 0.5) * cs + 0.01, (pts[0][1] + 0.5) * cs);
+                ctx.stroke();
+            };
+            ctx.fillStyle = 'rgba(5,12,9,.55)';
+            ctx.fillRect(0, 0, W * cs, H * cs);
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            // Richtung bis zum Rand (neutral – verrät nicht, ob etwas im Weg ist)
+            const h = t.cells[0];
+            ctx.strokeStyle = 'rgba(255,255,255,.55)';
+            ctx.lineWidth = Math.max(2, cs * 0.14); ctx.setLineDash([cs * 0.45, cs * 0.4]);
+            strokePts([h, [h[0] + t.dir[0] * Math.max(W, H), h[1] + t.dir[1] * Math.max(W, H)]]);
+            ctx.setLineDash([]);
+            // ausgewählter Faden: gelber Schein, kräftig und deckend
+            const pts = pathPoints(t, 0);
+            ctx.save();
+            ctx.shadowColor = 'rgba(253,224,71,.95)'; ctx.shadowBlur = cs * 1.6;
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = cs * 1.0;
+            strokePts(pts);
+            ctx.restore();
+            ctx.strokeStyle = t.col; ctx.lineWidth = cs * 0.66;
+            strokePts(pts);
+            drawHead(ctx, t, 0);
+        }
+        drawLoupe();
     }
 
     function frame(now) {
@@ -382,27 +461,80 @@
     }
 
     /* ---------- Eingabe ---------- */
-    canvas.addEventListener('pointerdown', function (e) {
-        if (state !== 'play') return;
-        const r = canvas.getBoundingClientRect();
-        const fx = (e.clientX - r.left) / cs, fy = (e.clientY - r.top) / cs;
-        // nächstgelegene belegte Zelle im Umkreis von ~1 Zelle; ein freier Faden direkt daneben
-        // gewinnt gegen einen blockierten, damit knappe Fehltipps kein Herz kosten
+    // Faden unter dem Finger: nächstgelegene belegte Zelle (die Lupe zeigt genau, welche das ist)
+    function pick(fx, fy) {
         let best = -1, bd = 1e9;
-        const free = new Map();
         for (let y = Math.floor(fy - 1.2); y <= fy + 1.2; y++) {
             for (let x = Math.floor(fx - 1.2); x <= fx + 1.2; x++) {
                 if (!inside(x, y)) continue;
                 const o = occ[y * W + x];
                 if (o < 0) continue;
                 let d = (x + 0.5 - fx) ** 2 + (y + 0.5 - fy) ** 2;
-                if (!free.has(o)) free.set(o, !blockerOf(threads[o]));
-                if (!free.get(o)) d += 1.1;
                 if (d < bd) { bd = d; best = o; }
             }
         }
-        if (best >= 0) tapThread(threads[best]);
+        return best;
+    }
+
+    /* ---------- Zielen mit Lupe: drücken → Faden leuchtet + Lupe, loslassen → ziehen ---------- */
+    const LOUPE = 132, ZOOM = 2.4;
+    const loupe = document.createElement('canvas');
+    loupe.className = 'thread-loupe';
+    Object.assign(loupe.style, {
+        position: 'fixed', width: LOUPE + 'px', height: LOUPE + 'px', borderRadius: '50%',
+        pointerEvents: 'none', display: 'none', zIndex: 50,
+        border: '3px solid rgba(255,255,255,.85)', boxShadow: '0 8px 24px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.2)',
+        background: '#0d241b'
     });
+    document.body.appendChild(loupe);
+    const lctx = loupe.getContext('2d');
+    canvas.style.touchAction = 'none';
+    let aim = null; // { id, cx, cy, fx, fy }
+
+    function aimAt(e) {
+        const r = canvas.getBoundingClientRect();
+        const fx = (e.clientX - r.left) / cs, fy = (e.clientY - r.top) / cs;
+        const id = (fx >= -0.5 && fy >= -0.5 && fx <= W + 0.5 && fy <= H + 0.5) ? pick(fx, fy) : -1;
+        aim = { id: id, cx: e.clientX, cy: e.clientY, fx: fx, fy: fy };
+    }
+    function drawLoupe() {
+        if (!aim || aim.pointerType === 'mouse') { loupe.style.display = 'none'; return; }
+        const d = window.devicePixelRatio || 1;
+        if (loupe.width !== LOUPE * d) { loupe.width = loupe.height = LOUPE * d; }
+        // über dem Finger, am Rand nach unten/seitlich ausweichen
+        let lx = aim.cx - LOUPE / 2, ly = aim.cy - LOUPE - 46;
+        if (ly < 8) ly = aim.cy + 46;
+        lx = Math.max(8, Math.min(window.innerWidth - LOUPE - 8, lx));
+        loupe.style.left = lx + 'px'; loupe.style.top = ly + 'px'; loupe.style.display = 'block';
+        lctx.setTransform(1, 0, 0, 1, 0, 0);
+        lctx.fillStyle = '#0d241b'; lctx.fillRect(0, 0, loupe.width, loupe.height);
+        const src = LOUPE / ZOOM * dpr;
+        lctx.drawImage(canvas, aim.fx * cs * dpr - src / 2, aim.fy * cs * dpr - src / 2, src, src, 0, 0, loupe.width, loupe.height);
+        // Fadenkreuz
+        lctx.strokeStyle = 'rgba(255,255,255,.6)'; lctx.lineWidth = d;
+        const m = loupe.width / 2;
+        lctx.beginPath(); lctx.arc(m, m, 5 * d, 0, Math.PI * 2); lctx.stroke();
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+        if (state !== 'play') return;
+        e.preventDefault();
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
+        aimAt(e); aim.pointerType = e.pointerType;
+    });
+    canvas.addEventListener('pointermove', function (e) {
+        if (!aim) return;
+        const pt = aim.pointerType;
+        aimAt(e); aim.pointerType = pt;
+    });
+    canvas.addEventListener('pointerup', function (e) {
+        if (!aim) return;
+        const pt = aim.pointerType;
+        aimAt(e);
+        const id = aim.id;
+        aim = null; loupe.style.display = 'none';
+        if (id >= 0 && state === 'play') tapThread(threads[id]);
+    });
+    canvas.addEventListener('pointercancel', function () { aim = null; loupe.style.display = 'none'; });
 
     /* ---------- Ton ---------- */
     function tone(f1, f2, len, type, vol) {
