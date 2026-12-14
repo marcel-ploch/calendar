@@ -21,7 +21,7 @@
         11: { url: 'tuerchen-11.html', label: 'zum Elfen-Lieferdienst' },
         12: { url: 'tuerchen-12.html', label: 'zum Wichteldorf' },
         14: { url: 'tuerchen-14.html', label: 'zu den Sand-Lastern' },
-        15: { url: 'tuerchen-15.html', label: 'zum Fäden-Ziehen' },
+        15: { url: 'tuerchen-15.html', label: 'zum Krimi im Elfenhaus' },
         4: {
             letter: true,
             label: 'Brief mit Gedicht lesen',

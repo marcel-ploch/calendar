@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Türchen 15 – Fäden ziehen</title>
-    <meta name="description" content="Adventskalender Türchen 15: Zieh die Wollfäden aus zwei Bildern." />
+    <title>Türchen 15 – Krimi im Elfenhaus</title>
+    <meta name="description" content="Adventskalender Türchen 15: Ein Logik-Krimi im Elfenhaus – wer war es?" />
     <meta name="theme-color" content="#0b1f17" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -14,13 +14,14 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="door.css?v=202612131843" />
-    <link rel="stylesheet" href="lights.css?v=202612131843" />
-    <link rel="stylesheet" href="styles.css?v=202612131843" />
-    <link rel="stylesheet" href="pins.css?v=202612131843" />
+    <link rel="stylesheet" href="door.css?v=202612141758" />
+    <link rel="stylesheet" href="lights.css?v=202612141758" />
+    <link rel="stylesheet" href="styles.css?v=202612141758" />
+    <link rel="stylesheet" href="pins.css?v=202612141758" />
+    <link rel="stylesheet" href="krimi.css?v=202612141758" />
 </head>
 
-<body data-door="15" data-selfcheck="#levelDots .dot">
+<body data-door="15" data-selfcheck="#caseDots .dot">
     <div id="snowContainer" aria-hidden="true"></div>
 
     <!-- Adventskalender: Türchen 15 öffnen -->
@@ -30,14 +31,14 @@
             <div class="advent-board-head">DEZEMBER</div>
             <div id="doorFrame" class="door-frame">
                 <div class="door-inside" aria-hidden="true">
-                    
                     <svg class="door-inside-icon" viewBox="0 0 100 100">
-                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#e8eef6" stroke="#b45309" stroke-width="3" />
-                        <circle cx="50" cy="52" r="28" fill="#c22a20" />
-                        <path d="M26 40 Q50 52 74 38 M23 54 Q50 66 77 52 M30 70 Q50 76 70 68 M40 26 Q36 52 46 80 M58 25 Q66 52 58 80" stroke="#7f1d1d" stroke-width="3" fill="none" stroke-linecap="round" />
-                        <path d="M76 60 Q88 70 82 84 L88 82 M82 84 L80 78" stroke="#dcb48a" stroke-width="4" fill="none" stroke-linecap="round" />
+                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#f6ead2" stroke="#b45309" stroke-width="3" />
+                        <circle cx="42" cy="42" r="22" fill="#dbeafe" stroke="#4a3226" stroke-width="7" />
+                        <path d="M58 58 L80 80" stroke="#4a3226" stroke-width="10" stroke-linecap="round" />
+                        <path d="M34 36 Q40 30 48 32" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" />
+                        <text x="42" y="50" font-size="22" text-anchor="middle" font-family="Georgia" font-weight="700" fill="#b91c1c">?</text>
                     </svg>
-                    <div class="door-inside-text">Fäden ziehen</div>
+                    <div class="door-inside-text">Krimi im Elfenhaus</div>
                 </div>
                 <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 15 öffnen">
                     <span class="door-face">
@@ -62,34 +63,65 @@
     <a href="./" class="home-link" aria-label="Zurück zum Elfenhaus">🏠</a>
     <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik ausschalten" aria-pressed="true">🔊</button>
 
-    <div class="pins-page">
+    <div class="krimi-page">
         <header class="pins-head">
-            <h1>Türchen 15<small>Fäden ziehen</small></h1>
-            <div id="levelDots" class="level-dots" aria-label="Bilder"></div>
-            <p id="levelIntro" class="level-intro"></p>
+            <h1>Türchen 15<small>Krimi im Elfenhaus</small></h1>
+            <div id="caseDots" class="level-dots" aria-label="Fälle"></div>
         </header>
 
-        <div id="stageWrap" class="stage-wrap">
-            <canvas id="gameCanvas" class="pins-canvas" aria-label="Fadenbild – tippe auf einen Faden, damit er herausgleitet"></canvas>
-        </div>
+        <section class="case-paper">
+            <h2 id="caseTitle" class="case-title"></h2>
+            <p id="caseIntro" class="case-intro"></p>
 
-        <div class="pins-foot">
-            <div id="gameStats" class="pins-stats">🧶</div>
-            <div class="pins-actions">
+            <div class="board-wrap">
+                <canvas id="board" class="krimi-board" aria-label="Grundriss des Elfenhauses"></canvas>
+            </div>
+
+            <div id="tray" class="token-tray" aria-label="Figuren zum Setzen"></div>
+
+            <div class="tool-row">
+                <div class="mode-switch" role="radiogroup" aria-label="Modus">
+                    <button id="modePlace" type="button" class="mode-btn active" role="radio" aria-checked="true">🧍 Setzen</button>
+                    <button id="modeMark" type="button" class="mode-btn" role="radio" aria-checked="false">✕ Notiz</button>
+                </div>
+                <div id="status" class="krimi-status" aria-live="polite"></div>
+            </div>
+
+            <div id="cards" class="suspect-cards"></div>
+
+            <div class="krimi-actions">
                 <button id="btnHint" type="button" class="pins-btn" aria-label="Tipp">💡</button>
                 <button id="btnHelp" type="button" class="pins-btn" aria-label="So geht's">❔</button>
                 <button id="btnRestart" type="button" class="pins-btn">↺ Neu</button>
+                <button id="btnAccuse" type="button" class="accuse-btn" disabled>🔎 Anklagen</button>
             </div>
-        </div>
+        </section>
     </div>
 
     <!-- Anleitung -->
     <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-        <div class="modal-card">
-            <div class="modal-emoji">🧶🎅✨</div>
+        <div class="modal-card krimi-help">
+            <div class="modal-emoji">🕵️‍♀️🔎🎄</div>
             <h2 id="helpTitle" class="modal-title">So geht's</h2>
-            <p class="modal-text">Das Bild ist aus <b>Wollfäden</b> gelegt. Jeder Faden hat eine <b>Spitze</b>, die zeigt, wohin er gleitet.<br>Drück auf einen Faden: Eine <b>Lupe</b> zeigt dir, welchen du erwischst – er leuchtet hell auf. Lass los, und ist der Weg bis zum Rand frei, gleitet er hinaus. Sonst stößt er an und du verlierst ein ❤️.<br>Räum beide Bilder ab – darunter wartet das ganze Bild!</p>
+            <ul class="help-list">
+                <li>In <b>jeder Zeile</b> und <b>jeder Spalte</b> steht <b>genau eine</b> Figur – auch der gesuchte Gegenstand zählt mit.</li>
+                <li>Figuren stehen auf Boden, Teppich, Stuhl oder Bett – <b>nie</b> auf Tisch, Ofen, Regal, Baum oder Geschenken.</li>
+                <li><b>„Neben“</b> heißt: direkt links, rechts, oben oder unten. Ein Fenster liegt neben dem Feld an der Wand.</li>
+                <li><b>Nördlich</b> = weiter oben, <b>südlich</b> = weiter unten, <b>westlich</b> = weiter links, <b>östlich</b> = weiter rechts.</li>
+                <li>Alle Aussagen stimmen. <b>Der Täter</b> war als Einziger mit dem Gegenstand im selben Raum.</li>
+            </ul>
+            <p class="modal-text">Tippe eine Karte an und dann ein Feld, um die Figur zu setzen. Mit <b>✕ Notiz</b> streichst du Felder aus. Steht alles, klickst du auf <b>Anklagen</b>.</p>
             <button type="button" class="modal-btn" data-close>Los geht's!</button>
+        </div>
+    </div>
+
+    <!-- Anklage -->
+    <div id="accuseModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="accuseTitle">
+        <div class="modal-card">
+            <div class="modal-emoji">⚖️</div>
+            <h2 id="accuseTitle" class="modal-title"></h2>
+            <div id="accuseList" class="accuse-list"></div>
+            <button type="button" class="modal-btn secondary" data-close>Zurück</button>
         </div>
     </div>
 
@@ -100,14 +132,13 @@
             <h2 id="resultTitle" class="modal-title"></h2>
             <p id="resultText" class="modal-text"></p>
             <button id="resultMain" type="button" class="modal-btn"></button>
-            <button id="resultRetry" type="button" class="modal-btn secondary result-retry">↺ Nochmal</button>
         </div>
     </div>
 
-    <script src="music.js?v=202612131843"></script>
-    <script src="effects.js?v=202612131843"></script>
-    <script src="assets/sandbild/levels.js?v=202612131843"></script>
-    <script src="tuerchen-15.js?v=202612131843"></script>
+    <script src="music.js?v=202612141758"></script>
+    <script src="effects.js?v=202612141758"></script>
+    <script src="assets/krimi/faelle.js?v=202612141758"></script>
+    <script src="tuerchen-15.js?v=202612141758"></script>
     <script>
         /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
            altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und
