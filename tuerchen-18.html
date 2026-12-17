@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Türchen 18 – Schneeballschlacht</title>
+    <meta name="description" content="Adventskalender Türchen 18: Schneeballschlacht – wirf die Schneeburg deines Gegners um, auch online zu zweit." />
+    <meta name="theme-color" content="#0b1f17" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Advent" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="door.css?v=202612171234" />
+    <link rel="stylesheet" href="lights.css?v=202612171234" />
+    <link rel="stylesheet" href="styles.css?v=202612171234" />
+    <link rel="stylesheet" href="pins.css?v=202612171234" />
+    <link rel="stylesheet" href="schneeball.css?v=202612171234" />
+</head>
+
+<body data-door="18" data-selfcheck="#hud .hp">
+    <div id="snowContainer" aria-hidden="true"></div>
+
+    <!-- Adventskalender: Türchen 18 öffnen -->
+    <div id="doorOverlay" class="door-overlay">
+        <h2 class="door-intro-title">Adventskalender</h2>
+        <div class="advent-board">
+            <div class="advent-board-head">DEZEMBER</div>
+            <div id="doorFrame" class="door-frame">
+                <div class="door-inside" aria-hidden="true">
+                    <svg class="door-inside-icon" viewBox="0 0 100 100">
+                        <rect x="1" y="1" width="98" height="98" rx="14" fill="#1e3a5f" stroke="#b45309" stroke-width="3" />
+                        <path d="M0 80 Q50 66 100 80 V100 H0z" fill="#f1f6ff" />
+                        <rect x="52" y="44" width="12" height="30" fill="#e8f0fb" stroke="#9fb6d6" stroke-width="2" />
+                        <rect x="80" y="44" width="12" height="30" fill="#e8f0fb" stroke="#9fb6d6" stroke-width="2" />
+                        <rect x="60" y="56" width="26" height="18" fill="#e8f0fb" stroke="#9fb6d6" stroke-width="2" />
+                        <path d="M86 44 V30 L96 34 L86 38" fill="#dc2626" stroke="#7c2d12" stroke-width="1.5" />
+                        <path d="M14 70 Q26 26 52 34" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 5" stroke-linecap="round" />
+                        <circle cx="54" cy="35" r="7" fill="#fff" stroke="#9fb6d6" stroke-width="2" />
+                    </svg>
+                    <div class="door-inside-text">Schneeballschlacht</div>
+                </div>
+                <button id="doorLeaf" type="button" class="door-leaf" aria-label="Türchen 18 öffnen">
+                    <span class="door-face">
+                        <span class="door-number">18</span>
+                        <span class="door-star" aria-hidden="true">⭐</span>
+                        <span class="door-knob" aria-hidden="true"></span>
+                        <span class="door-padlock" aria-hidden="true">🔒</span>
+                    </span>
+                    <span class="door-back" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+        <p class="door-hint">👆 Tippe auf das Türchen, um es zu öffnen</p>
+        <div id="doorLock" class="door-lock" role="status" aria-live="polite">
+            <strong>🔒 Noch ein bisschen Geduld!</strong>
+            <span>Dieses Türchen darf erst am <b>18. Dezember</b> geöffnet werden.</span>
+            <span id="doorCountdown" class="door-countdown"></span>
+        </div>
+    </div>
+
+    <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+    <a href="./" class="home-link" aria-label="Zurück zum Elfenhaus">🏠</a>
+    <button id="musicToggle" type="button" class="music-toggle" aria-label="Musik ausschalten" aria-pressed="true">🔊</button>
+
+    <div class="sb-page">
+        <header class="pins-head">
+            <h1>Türchen 18<small>Schneeballschlacht</small></h1>
+        </header>
+
+        <div id="hud" class="sb-hud">
+            <div class="sb-side left"><span id="nameA" class="sb-name">Du</span><div class="hp"><i id="hpA"></i></div></div>
+            <div class="sb-mid"><div id="turnLabel" class="sb-turn"></div><div id="wind" class="sb-wind" aria-label="Wind"></div></div>
+            <div class="sb-side right"><span id="nameB" class="sb-name">Elf</span><div class="hp"><i id="hpB"></i></div></div>
+        </div>
+
+        <div id="stageWrap" class="sb-stage">
+            <canvas id="stage" aria-label="Spielfeld: zwei Schneeburgen, dazwischen ein Hügel"></canvas>
+            <div id="toast" class="sb-toast" aria-live="polite"></div>
+        </div>
+
+        <div class="sb-actions">
+            <button id="btnMenu" type="button" class="pins-btn">☰ Menü</button>
+            <button id="btnHelp" type="button" class="pins-btn" aria-label="So geht's">❔</button>
+            <div id="hint" class="sb-hint">Ziehe vom Elf nach hinten – wie eine Schleuder.</div>
+        </div>
+    </div>
+
+    <!-- Spielauswahl -->
+    <div id="menuModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+        <div class="modal-card sb-menu">
+            <div class="modal-emoji">❄️🏰❄️</div>
+            <h2 id="menuTitle" class="modal-title">Schneeballschlacht</h2>
+            <p class="modal-text">Wirf die Schneeburg deines Gegners um – über den Hügel in der Mitte hinweg.</p>
+            <button id="playBot" type="button" class="modal-btn">🧝 Gegen den Elf</button>
+            <div class="sb-level" role="radiogroup" aria-label="Wie gut wirft der Elf?">
+                <button type="button" data-level="0" role="radio">leicht</button>
+                <button type="button" data-level="1" role="radio">mittel</button>
+                <button type="button" data-level="2" role="radio">schwer</button>
+            </div>
+            <button id="playLocal" type="button" class="modal-btn secondary">👫 Zu zweit an einem Handy</button>
+            <button id="playOnline" type="button" class="modal-btn online">🔗 Online – Link teilen</button>
+            <button id="menuClose" type="button" class="sb-link" data-close>weiterspielen</button>
+        </div>
+    </div>
+
+    <!-- Online-Raum -->
+    <div id="roomModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="roomTitle">
+        <div class="modal-card">
+            <div class="modal-emoji">🔗</div>
+            <h2 id="roomTitle" class="modal-title">Online spielen</h2>
+            <p id="roomText" class="modal-text"></p>
+            <div id="roomCode" class="sb-code"></div>
+            <button id="roomShare" type="button" class="modal-btn">Link teilen</button>
+            <button id="roomCancel" type="button" class="modal-btn secondary">Abbrechen</button>
+        </div>
+    </div>
+
+    <!-- Anleitung -->
+    <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="modal-card">
+            <div class="modal-emoji">☃️🎯🏰</div>
+            <h2 id="helpTitle" class="modal-title">So geht's</h2>
+            <ul class="help-list">
+                <li><b>Ziehen und loslassen:</b> Tippe auf deinen Elf und ziehe nach hinten – je weiter, desto kräftiger der Wurf.</li>
+                <li>Abwechselnd wird geworfen. <b>Wind</b> (Pfeil oben) lenkt den Ball ab.</li>
+                <li>Alles ist aus Schnee und geht kaputt – nur das <b>Eis</b> auf dem Hügel ist zäh.</li>
+                <li>Triffst du im Flug ein <b>Geschenk</b>, verwandelt sich dein Ball:
+                    🪨 Steinkugel (schwer, macht große Löcher), 🧨 Dynamit (Explosion), ❄️×10 zehn Schneebälle auf einmal.</li>
+                <li>Wer die gegnerische Burg zuerst <b>umwirft</b> (Balken leer), gewinnt.</li>
+            </ul>
+            <p class="modal-text">Auf das Spielfeld tippen und ziehen verschiebt die Ansicht.</p>
+            <button type="button" class="modal-btn" data-close>Los geht's!</button>
+        </div>
+    </div>
+
+    <!-- Ergebnis -->
+    <div id="resultModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <div class="modal-card">
+            <div id="resultEmoji" class="modal-emoji"></div>
+            <h2 id="resultTitle" class="modal-title"></h2>
+            <p id="resultText" class="modal-text"></p>
+            <button id="resultAgain" type="button" class="modal-btn">Nochmal</button>
+            <button type="button" class="modal-btn secondary" data-open-menu>Anderes Spiel</button>
+        </div>
+    </div>
+
+    <script src="music.js?v=202612171234"></script>
+    <script src="effects.js?v=202612171234"></script>
+    <script src="schneeball.js?v=202612171234"></script>
+    <script>
+        /* Selbstheilung: Ist die Seite nach dem Laden nicht vollständig aufgebaut (z. B. weil ein Handy
+           altes JS aus einem Zwischenspeicher mit neuem HTML gemischt hat), einmalig Service Worker und
+           Speicher leeren und neu laden. */
+        window.addEventListener('load', function () {
+            setTimeout(function () {
+                var sel = document.body.getAttribute('data-selfcheck');
+                if (!sel || document.querySelector(sel)) return;
+                var key = 'selbstheilung_' + location.pathname;
+                try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+                var jobs = [];
+                if ('serviceWorker' in navigator) {
+                    jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+                        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+                    }));
+                }
+                if (window.caches) {
+                    jobs.push(caches.keys().then(function (ks) {
+                        return Promise.all(ks.filter(function (k) { return k !== 'elfenhaus-meta'; }).map(function (k) { return caches.delete(k); }));
+                    }));
+                }
+                Promise.all(jobs).then(function () { location.reload(); }, function () { location.reload(); });
+            }, 2500);
+        });
+    </script>
+</body>
+
+</html>
