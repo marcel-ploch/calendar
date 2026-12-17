@@ -198,13 +198,17 @@
         stamp(pile, 1130 - 55, groundY(1130, peak, r0) - pile.height + 18, SNOW, false);
         // Burgen
         castle0 = [0, 0];
+        const castles = [];
         for (let s2 = 0; s2 < 2; s2++) {
             const c = drawCastle(s2), cx = SIDES[s2].x;
             stamp(c, cx - CASTLE_W / 2, 680 - CASTLE_H + 6, SIDES[s2].mat, true);
-            castle0[s2] = countCastle(s2);
+            castles.push(s2);
             elves[s2] = { x: cx + (s2 === 0 ? TOWER_DX : -TOWER_DX), y: 680 - CASTLE_H, vy: 0 };  // fällt auf den Turm zur Mitte
         }
+        dropLoose(false);
+        castle0 = [countCastle(0), countCastle(1)];
         lctx.clearRect(0, 0, W, H); lctx.drawImage(pristine, 0, 0);
+        refresh(0, 0, W, H);
         settleElves();
         items = []; shots = [];
         for (let i = 0; i < 3; i++) spawnItem();
@@ -244,6 +248,36 @@
         return mat[cy * MW + cx] !== AIR;
     }
 
+    const seenBuf = new Uint8Array(MW * MH), stackBuf = new Int32Array(MW * MH);
+    function dropLoose(fx) {
+        // alles, was keine Verbindung zum Boden (unterste Zeile) hat, bricht ab
+        seenBuf.fill(0);
+        let sp = 0;
+        const base = (MH - 1) * MW;
+        for (let x = 0; x < MW; x++) if (mat[base + x] !== AIR) { seenBuf[base + x] = 1; stackBuf[sp++] = base + x; }
+        while (sp) {
+            const k = stackBuf[--sp], x = k % MW;
+            if (x > 0 && !seenBuf[k - 1] && mat[k - 1] !== AIR) { seenBuf[k - 1] = 1; stackBuf[sp++] = k - 1; }
+            if (x < MW - 1 && !seenBuf[k + 1] && mat[k + 1] !== AIR) { seenBuf[k + 1] = 1; stackBuf[sp++] = k + 1; }
+            if (k >= MW && !seenBuf[k - MW] && mat[k - MW] !== AIR) { seenBuf[k - MW] = 1; stackBuf[sp++] = k - MW; }
+            if (k < base && !seenBuf[k + MW] && mat[k + MW] !== AIR) { seenBuf[k + MW] = 1; stackBuf[sp++] = k + MW; }
+        }
+        let x0 = MW, y0 = MH, x1 = -1, y1 = -1, n = 0;
+        for (let k = 0; k < mat.length; k++) {
+            if (mat[k] === AIR || seenBuf[k]) continue;
+            const x = k % MW, y = (k - x) / MW;
+            if (fx && (n++ % 7) === 0) {
+                const m = mat[k];
+                parts.push({ x: x * CELL, y: y * CELL, vx: (Math.random() - 0.5) * 60, vy: Math.random() * 30, life: 0.9 + Math.random() * 0.8, r: 1.6 + Math.random() * 1.6,
+                    c: m === DECO ? '#4d7c3a' : m === ICE ? '#bfe3f7' : '#f1f6ff' });
+            }
+            mat[k] = AIR;
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        if (x1 >= 0 && fx) refresh(x0 * CELL - 4, y0 * CELL - 4, x1 * CELL + CELL + 4, y1 * CELL + CELL + 4);
+        return x1 >= 0;
+    }
+
     function carve(x, y, R, Rice) {
         const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
         const rr = Math.ceil(R / CELL), r2 = (R / CELL) * (R / CELL), i2 = (Rice / CELL) * (Rice / CELL);
@@ -257,7 +291,15 @@
                 mat[k] = AIR;
             }
         }
-        refresh(x - R - 4, y - R - 4, x + R + 4, y + R + 4);
+        pctx.save();
+        pctx.globalCompositeOperation = 'source-atop';
+        pctx.strokeStyle = 'rgba(96,140,200,0.55)'; pctx.lineWidth = 5;
+        pctx.beginPath(); pctx.arc(x, y, R + 1.5, 0, 7); pctx.stroke();
+        pctx.strokeStyle = 'rgba(255,255,255,0.7)'; pctx.lineWidth = 1.5;
+        pctx.beginPath(); pctx.arc(x, y, R + 4.5, 0, 7); pctx.stroke();
+        pctx.restore();
+        refresh(x - R - 8, y - R - 8, x + R + 8, y + R + 8);
+        dropLoose(true);
     }
 
     const mcan = document.createElement('canvas');
@@ -305,12 +347,15 @@
         const o = throwOrigin(side);
         shots = [{ x: o.x, y: o.y, vx: vx, vy: vy, kind: 'snow', trail: [], side: side }];
         thrownAt[side] = performance.now();
+        lastPath[side] = [o.x, o.y]; recSide = side; recN = 0;
         phase = 'fly'; flyTime = 0; settleTimer = 0;
         sfx('whoosh');
     }
 
     let flyTime = 0, settleTimer = 0;
     const thrownAt = [0, 0];
+    const lastPath = [[], []];   // letzte Flugbahn je Seite (für die Zielhilfe)
+    let recSide = -1, recN = 0;
     function step() {
         // ein fester Rechenschritt für alle Bälle
         const ax = wind * 6;
@@ -320,6 +365,7 @@
             b.vx = (b.vx + ax * K.wind * DT) * DRAG;
             b.vy = (b.vy + G * DT) * DRAG;
             b.x += b.vx * DT; b.y += b.vy * DT;
+            if (i === 0 && recSide >= 0 && (++recN % 4) === 0) lastPath[recSide].push(b.x, b.y);
             if (b.x < -200 || b.x > W + 200 || b.y > H + 50) { b.dead = true; continue; }
             // Geschenk eingesammelt?
             if (b.kind === 'snow') {
@@ -378,6 +424,7 @@
     let roundTok = 0;
     function startRound(s, first) {
         roundTok++;
+        lastPath[0] = []; lastPath[1] = [];
         buildWorld(s);
         startSide = first; active = first; turn = 0; winner = -1;
         newWind();
@@ -652,8 +699,10 @@
         const vw = viewW(), vh = viewH();
         sctx.fillStyle = 'rgb(14,30,62)'; sctx.fillRect(camX - 2, camY - 2, vw + 4, PANO_Y - camY + 4);
         sctx.fillStyle = 'rgb(17,38,81)'; sctx.fillRect(camX - 2, PANO_Y + PANO_H - 2, vw + 4, H);
-        const px = camX * 0.5 - (PANO_W - W) / 2 + (W - vw) * 0.25;
-        if (ready(IMG.panorama)) sctx.drawImage(IMG.panorama, px, PANO_Y, PANO_W, PANO_H);
+        // ist mehr Himmel zu sehen, wird das Panorama größer (Unterkante bleibt hinter dem Boden)
+        const ph = Math.max(PANO_H, 760 - camY), pw = ph * 1820 / 512, py = 760 - ph;
+        const px = camX * 0.5 - (pw - W) / 2 + (W - vw) * 0.25;
+        if (ready(IMG.panorama)) sctx.drawImage(IMG.panorama, px, py, pw, ph);
     }
 
     function viewW() { return stage.width / dpr / scale; }
@@ -754,7 +803,14 @@
             sctx.restore();
         }
 
-        // Zielhilfe
+        // letzte eigene Bahn (blass), solange gezielt wird
+        if (phase === 'aim' && lastPath[active].length > 4 && (aim.on || isMyTurn())) {
+            const lp = lastPath[active];
+            sctx.save(); sctx.strokeStyle = 'rgba(255,255,255,0.28)'; sctx.lineWidth = 2.5; sctx.setLineDash([8, 8]);
+            sctx.beginPath(); for (let i = 0; i < lp.length; i += 2) i ? sctx.lineTo(lp[i], lp[i + 1]) : sctx.moveTo(lp[i], lp[i + 1]);
+            sctx.stroke(); sctx.restore();
+        }
+        // Zielhilfe: Bahn-Anfang, Pfeil (Richtung + Kraft), Etikett
         const aimV = aim.on ? aimVelocity() : (botAim ? { vx: botAim.vx, vy: botAim.vy } : null);
         if (aimV && (phase === 'aim' || phase === 'wait')) {
             const o = throwOrigin(active);
@@ -765,10 +821,35 @@
                 if (n % 6 === 0) { sctx.globalAlpha = 1 - n / 60; sctx.beginPath(); sctx.arc(x, y, 4, 0, 7); sctx.fill(); }
             }
             sctx.globalAlpha = 1;
-            // Kraft
-            const p = Math.min(1, Math.sqrt(aimV.vx * aimV.vx + aimV.vy * aimV.vy) / VMAX);
-            sctx.fillStyle = 'rgba(0,0,0,0.5)'; sctx.fillRect(o.x - 30, o.y - 46, 60, 9);
-            sctx.fillStyle = p > 0.85 ? '#ef4444' : p > 0.55 ? '#f59e0b' : '#22c55e'; sctx.fillRect(o.x - 29, o.y - 45, 58 * p, 7);
+            const v = Math.sqrt(aimV.vx * aimV.vx + aimV.vy * aimV.vy), p = Math.min(1, v / VMAX);
+            if (v > 1) {
+                const ux = aimV.vx / v, uy = aimV.vy / v, L = 34 + 96 * p;
+                const col = p > 0.85 ? '#ef4444' : p > 0.55 ? '#f59e0b' : '#22c55e';
+                const ex = o.x + ux * L, ey = o.y + uy * L;
+                sctx.save();
+                sctx.lineCap = 'round';
+                sctx.strokeStyle = 'rgba(0,0,0,0.45)'; sctx.lineWidth = 11;
+                sctx.beginPath(); sctx.moveTo(o.x, o.y); sctx.lineTo(ex, ey); sctx.stroke();
+                sctx.strokeStyle = col; sctx.lineWidth = 7;
+                sctx.beginPath(); sctx.moveTo(o.x, o.y); sctx.lineTo(ex - ux * 8, ey - uy * 8); sctx.stroke();
+                sctx.fillStyle = col; sctx.strokeStyle = 'rgba(0,0,0,0.45)'; sctx.lineWidth = 2;
+                sctx.beginPath(); sctx.moveTo(ex + ux * 10, ey + uy * 10);
+                sctx.lineTo(ex - uy * 11 - ux * 6, ey + ux * 11 - uy * 6); sctx.lineTo(ex + uy * 11 - ux * 6, ey - ux * 11 - uy * 6);
+                sctx.closePath(); sctx.fill(); sctx.stroke();
+                // Etikett: Kraft und Winkel (über dem Horizont, zur Mitte hin positiv)
+                const ang = Math.round(Math.atan2(-aimV.vy, Math.abs(aimV.vx)) * 180 / Math.PI);
+                const label = Math.round(p * 100) + ' % · ' + ang + '°';
+                const fs = Math.max(15, 15 / scale);
+                sctx.font = '800 ' + fs + 'px system-ui, sans-serif';
+                const tw = sctx.measureText(label).width + fs;
+                const lx = o.x - tw / 2, ly = o.y - 96 - fs;
+                sctx.fillStyle = 'rgba(11,31,23,0.85)'; sctx.strokeStyle = col; sctx.lineWidth = 2;
+                sctx.beginPath(); if (sctx.roundRect) sctx.roundRect(lx, ly, tw, fs * 1.6, fs * 0.8); else sctx.rect(lx, ly, tw, fs * 1.6);
+                sctx.fill(); sctx.stroke();
+                sctx.fillStyle = '#fde68a'; sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+                sctx.fillText(label, o.x, ly + fs * 0.82);
+                sctx.restore();
+            }
         }
 
         // Bälle
